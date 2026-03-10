@@ -1,11 +1,10 @@
 import './App.css'
+import IndexPage from './modules/admin/projects/pages/IndexPage.tsx'
 
 function App() {
-  return (
-    <div>
-      <h1>Hello World!</h1>
-    </div>
-  )
+    return (
+        <IndexPage></IndexPage>
+    )
 }
 
 export default App
