@@ -13,7 +13,7 @@ const NavItem: FC<NavItemProps> = ({ label, icon: Icon, to }) => {
         <NavLink
             to={to}
             className={({ isActive }: { isActive: boolean; isPending: boolean }) =>
-                `flex items-center gap-2 px-4 py-3 rounded-md hover:bg-neutral-100 transition ${
+                `flex items-center gap-2 px-4 py-3 rounded-md text-neutral-500 hover:bg-neutral-100 transition ${
                     isActive ? "bg-primary/15 text-primary rounded-md hover:bg-primary/15" : ""
                 }`
             }

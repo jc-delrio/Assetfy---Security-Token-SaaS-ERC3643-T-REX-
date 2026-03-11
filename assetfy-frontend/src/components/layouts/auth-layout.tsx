@@ -10,7 +10,7 @@ function AuthLayout({ children }: AuthLayoutProps) {
             <div className="flex flex-col gap-4 p-6 md:p-10">
                 <div className="flex justify-center gap-2 md:justify-start">
                     <a href="#" className="flex items-center gap-2 font-medium">
-                        <img src="./public/images/assetfy-logo.svg" alt="Assetfy Logo" />
+                        <img src="/images/assetfy-logo.svg" alt="Assetfy Logo" />
                     </a>
                 </div>
                 <div className="flex flex-1 items-center justify-center">

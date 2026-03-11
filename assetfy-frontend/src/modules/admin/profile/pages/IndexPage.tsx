@@ -1,4 +1,4 @@
-import DashboardLayout from "../../../../components/layouts/dashboard-layout";
+import DashboardLayout from "@/components/layouts/dashboard-layout";
 
 export default function IndexPage() {
     return (
