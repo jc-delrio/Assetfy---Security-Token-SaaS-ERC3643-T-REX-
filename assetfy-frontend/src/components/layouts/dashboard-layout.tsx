@@ -1,13 +1,14 @@
-import { CircleUser, Store, ToyBrick, Users, WalletCards } from "lucide-react";
+import { CircleUser, Menu, Store, ToyBrick, Users, WalletCards } from "lucide-react";
 import type { ReactNode } from "react";
-import NavItem from "../navigation/nav-item";
+import NavItem from "@/components/navigation/nav-item";
+import { Button } from "@/components/ui/button";
 
 interface DashboardLayoutProps {
   children: ReactNode;
 }
 
 function DashboardLayout({ children }: DashboardLayoutProps) {
-    const role = "investor";
+    const role = "admin";
 
     const navItems = [
         { label: "Proyectos", icon: ToyBrick, to: "/projects", roles: ["admin"] },
@@ -20,11 +21,11 @@ function DashboardLayout({ children }: DashboardLayoutProps) {
         <div className="w-full h-screen flex flex-col bg-neutral-100">
 
             {/* Topbar */}
-            <div className="w-full h-20 flex justify-center bg-background text-neutral-500">
+            <div className="w-full h-18 flex justify-center bg-background border-b">
                 <div className="w-full max-w-7xl flex items-center justify-between px-4">
-                    <img src="./public/images/assetfy-logo.svg" alt=""/>
+                    <img src="/images/assetfy-logo.svg" alt="assetfy-logo" />
 
-                    <div className="flex items-center gap-4">
+                    <div className="md:flex hidden items-center gap-2">
                         {navItems
                             .filter(item => item.roles.includes(role))
                             .map(item => (
@@ -37,21 +38,25 @@ function DashboardLayout({ children }: DashboardLayoutProps) {
                         ))}
                     </div>
 
-                    <div className="flex items-center gap-8">
+                    <div className="md:flex hidden items-center gap-8">
                         <div className="flex items-center gap-2">
                             <NavItem
                                 label="Mi cuenta"
                                 icon={CircleUser}
-                                to="/mi-cuenta"
+                                to="/account"
                             />
                         </div>
                     </div>
+
+                    <Button variant={"outline"} size={"icon-xl"} className="md:hidden flex">
+                        <Menu />
+                    </Button>
                 </div>
             </div>
 
             {/* Content */}
-            <div className="flex-1 flex justify-center overflow-auto text-neutral-950">
-                <div className="w-full max-w-7xl p-4">
+            <div className="flex-1 flex justify-center overflow-auto">
+                <div className="w-full max-w-7xl pt-6 px-4">
                     {children}
                 </div>
             </div>
