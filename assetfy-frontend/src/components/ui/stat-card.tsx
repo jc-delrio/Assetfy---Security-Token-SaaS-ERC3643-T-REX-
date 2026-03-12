@@ -5,18 +5,18 @@ import {
     CardTitle,
 } from "@/components/ui/card";
 
-type ProjectStatsCardProps = {
+type StatCardProps = {
     title: string;
     value: string;
 };
 
-const ProjectStatsCard: React.FC<ProjectStatsCardProps> = ({
+const StatCard: React.FC<StatCardProps> = ({
     title = '',
     value = ''
 }) => {
     return (
         <Card>
-            <CardHeader>
+            <CardHeader className="gap-3">
                 <CardDescription>{title}</CardDescription>
                 <CardTitle className="text-2xl">{value}</CardTitle>
             </CardHeader>
@@ -24,4 +24,4 @@ const ProjectStatsCard: React.FC<ProjectStatsCardProps> = ({
     )
 }
 
-export default ProjectStatsCard;
+export default StatCard;

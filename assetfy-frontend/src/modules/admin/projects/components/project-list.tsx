@@ -1,6 +1,14 @@
-import { ListFilter, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ProjectListCard from "../components/project-list-card";
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectTrigger,
+    SelectValue
+} from "@/components/ui/select"
 
 export default function ProjectList() {
     return (
@@ -11,9 +19,22 @@ export default function ProjectList() {
                     <p className="text-sm text-neutral-500">Visualiza el listado de proyectos y accede a su información</p>
                 </div>
                 <div className="flex gap-2">
-                    <Button variant={"outline"} size={"icon-xl"}>
-                        <ListFilter />
-                    </Button>
+                    <Select>
+                        <SelectTrigger className="w-[180px]">
+                            <SelectValue placeholder="Todos" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectGroup>
+                                <SelectItem value="0">Todos</SelectItem>
+                                <SelectItem value="draft">Borrador</SelectItem>
+                                <SelectItem value="active">Activo</SelectItem>
+                                <SelectItem value="financing">En financiación</SelectItem>
+                                <SelectItem value="completed">Completado</SelectItem>
+                                <SelectItem value="canceled">Cancelado</SelectItem>
+                            </SelectGroup>
+                        </SelectContent>
+                    </Select>
+                    
                     <Button>
                         <Plus strokeWidth={2.5} />
                         Nuevo proyecto

@@ -1,5 +1,11 @@
-import { ListFilter } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectTrigger,
+    SelectValue
+} from "@/components/ui/select"
 import InvestorListCard from "./investor-list-card";
 
 export default function InvestorList() {
@@ -11,9 +17,18 @@ export default function InvestorList() {
                     <p className="text-sm text-neutral-500">Visualiza el listado de inversores y accede a su información</p>
                 </div>
                 <div className="flex gap-2">
-                    <Button variant={"outline"} size={"icon-xl"}>
-                        <ListFilter />
-                    </Button>
+                    <Select>
+                        <SelectTrigger className="w-[180px]">
+                            <SelectValue placeholder="Estado" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectGroup>
+                                <SelectItem value="0">Todos</SelectItem>
+                                <SelectItem value="active">Activo</SelectItem>
+                                <SelectItem value="pending">Pendiente</SelectItem>
+                            </SelectGroup>
+                        </SelectContent>
+                    </Select>
                 </div>
             </div>
             <div className="flex flex-col gap-2">
