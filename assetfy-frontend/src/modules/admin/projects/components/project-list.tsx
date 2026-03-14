@@ -9,6 +9,7 @@ import {
     SelectTrigger,
     SelectValue
 } from "@/components/ui/select"
+import { Link } from "react-router-dom";
 
 export default function ProjectList() {
     return (
@@ -35,10 +36,12 @@ export default function ProjectList() {
                         </SelectContent>
                     </Select>
                     
-                    <Button>
-                        <Plus strokeWidth={2.5} />
-                        Nuevo proyecto
-                    </Button>
+                    <Link to="/projects/create">
+                        <Button>
+                            <Plus strokeWidth={2.5} />
+                            Nuevo proyecto
+                        </Button>
+                    </Link>
                 </div>
             </div>
             <div className="flex flex-col gap-2">

@@ -16,7 +16,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { NavLink } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 type ProjectListCardProps = {
     title: string;
@@ -90,7 +90,7 @@ const ProjectListCard: React.FC<ProjectListCardProps> = ({
                                     Editar
                                 </DropdownMenuItem>
                                 <DropdownMenuItem asChild>
-                                    <NavLink to="/projects/id/distribution">Nuevo reparto</NavLink>
+                                    <Link to="/projects/id/distribution">Nuevo reparto</Link>
                                 </DropdownMenuItem>
                             </DropdownMenuGroup>
                             <DropdownMenuGroup>

@@ -2,7 +2,7 @@ import DashboardLayout from "@/components/layouts/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader } from "@/components/ui/card";
 import { ArrowLeft } from "lucide-react";
-import { NavLink } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -22,11 +22,11 @@ export default function DistributionPage() {
             <div className="flex flex-col gap-4 pb-6">
                 <div className="w-full flex md:flex-row flex-col md:items-center items-start justify-between md:gap-0 gap-4">
                     <div className="flex items-center gap-3">
-                        <NavLink to="/projects">
+                        <Link to="/projects">
                             <Button variant={"outline"} size={"icon-xl"}>
                                 <ArrowLeft />
                             </Button>
-                        </NavLink>
+                        </Link>
 
                         <div className="flex flex-col">
                             <p className="font-medium">Título del proyecto</p>
