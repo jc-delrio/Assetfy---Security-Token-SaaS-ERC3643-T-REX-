@@ -3,7 +3,7 @@ import IndexPage from "@/modules/admin/profile/pages/IndexPage";
 
 export const profileRoutes: RouteObject[] = [
     {
-        path: "/account",
+        path: "/profile",
         element: <IndexPage />
     },
 ];

@@ -43,7 +43,7 @@ function DashboardLayout({ children }: DashboardLayoutProps) {
                             <NavItem
                                 label="Mi cuenta"
                                 icon={CircleUser}
-                                to="/account"
+                                to="/profile"
                             />
                         </div>
                     </div>

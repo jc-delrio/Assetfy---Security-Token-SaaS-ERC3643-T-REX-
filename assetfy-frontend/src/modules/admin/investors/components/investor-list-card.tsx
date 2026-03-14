@@ -7,6 +7,15 @@ import {
     CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuGroup,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 
 type InvestorListCardProps = {
     name: string;
@@ -62,9 +71,30 @@ const InvestorListCard: React.FC<InvestorListCardProps> = ({
                 </div>
 
                 <div className="absolute right-4 top-0 md:top-1.5">
-                    <Button variant={"outline"} size={"icon"}>
-                        <EllipsisVertical />
-                    </Button>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant={"outline"} size={"icon"}>
+                                <EllipsisVertical />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent>
+                            <DropdownMenuGroup>
+                                <DropdownMenuLabel>Acciones</DropdownMenuLabel>
+                                <DropdownMenuItem>
+                                    Ver información
+                                </DropdownMenuItem>
+                                <DropdownMenuItem>
+                                    Gestionar
+                                </DropdownMenuItem>
+                            </DropdownMenuGroup>
+                            <DropdownMenuGroup>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem variant="destructive">
+                                    Eliminar
+                                </DropdownMenuItem>
+                            </DropdownMenuGroup>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 </div>
             </CardHeader>
         </Card>

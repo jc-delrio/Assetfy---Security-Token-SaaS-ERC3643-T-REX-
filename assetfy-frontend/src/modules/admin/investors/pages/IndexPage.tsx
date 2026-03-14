@@ -1,6 +1,6 @@
 import DashboardLayout from "@/components/layouts/dashboard-layout";
-import InvestorStatsCard from "../components/investor-stats-card";
 import InvestorList from "../components/investor-list";
+import StatCard from "@/components/ui/stat-card";
 
 export default function IndexPage() {
     return (
@@ -8,19 +8,19 @@ export default function IndexPage() {
             <div className="flex flex-col gap-6 pb-6">
                 {/* Stats Section */}
                 <div className="w-full grid lg:grid-cols-4 md:grid-cols-2 grid-cols-1 gap-2 transition-all">
-                    <InvestorStatsCard 
+                    <StatCard 
                         title="Nº de inversores" 
                         value="25" 
                     />
-                    <InvestorStatsCard 
+                    <StatCard 
                         title="Inversores activos" 
                         value="20" 
                     />
-                    <InvestorStatsCard 
+                    <StatCard 
                         title="Tokens mintados" 
                         value="20.000" 
                     />
-                    <InvestorStatsCard 
+                    <StatCard 
                         title="Beneficios entregados" 
                         value="20.000,00 €" 
                     />
