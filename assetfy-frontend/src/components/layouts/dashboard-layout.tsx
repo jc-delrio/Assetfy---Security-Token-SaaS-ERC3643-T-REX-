@@ -8,7 +8,7 @@ interface DashboardLayoutProps {
 }
 
 function DashboardLayout({ children }: DashboardLayoutProps) {
-    const role = "admin";
+    const role = "investor";
 
     const navItems = [
         { label: "Proyectos", icon: ToyBrick, to: "/projects", roles: ["admin"] },

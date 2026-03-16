@@ -83,15 +83,19 @@ const ProjectListCard: React.FC<ProjectListCardProps> = ({
                         <DropdownMenuContent>
                             <DropdownMenuGroup>
                                 <DropdownMenuLabel>Acciones</DropdownMenuLabel>
+                                <Link to="/projects/id">
+                                    <DropdownMenuItem>
+                                        Editar
+                                    </DropdownMenuItem>
+                                </Link>
                                 <DropdownMenuItem>
                                     Ver detalles
                                 </DropdownMenuItem>
-                                <DropdownMenuItem>
-                                    Editar
-                                </DropdownMenuItem>
-                                <DropdownMenuItem asChild>
-                                    <Link to="/projects/id/distribution">Nuevo reparto</Link>
-                                </DropdownMenuItem>
+                                <Link to="/projects/id/distribution">
+                                    <DropdownMenuItem>
+                                        Nuevo reparto
+                                    </DropdownMenuItem>
+                                </Link>
                             </DropdownMenuGroup>
                             <DropdownMenuGroup>
                                 <DropdownMenuSeparator />
