@@ -81,10 +81,10 @@ const InvestorListCard: React.FC<InvestorListCardProps> = ({
                             <DropdownMenuGroup>
                                 <DropdownMenuLabel>Acciones</DropdownMenuLabel>
                                 <DropdownMenuItem>
-                                    Ver información
+                                    Gestionar
                                 </DropdownMenuItem>
                                 <DropdownMenuItem>
-                                    Gestionar
+                                    Ver información
                                 </DropdownMenuItem>
                             </DropdownMenuGroup>
                             <DropdownMenuGroup>
