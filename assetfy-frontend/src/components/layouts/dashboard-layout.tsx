@@ -1,19 +1,20 @@
-import { CircleUser, Menu, Store, ToyBrick, Users, WalletCards } from "lucide-react";
+import { CircleUser, Menu, ToyBrick, Users, WalletCards } from "lucide-react";
 import type { ReactNode } from "react";
 import NavItem from "@/components/navigation/nav-item";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/context/auth-context";
+import { motion, AnimatePresence } from "framer-motion";
 
 interface DashboardLayoutProps {
   children: ReactNode;
 }
 
 function DashboardLayout({ children }: DashboardLayoutProps) {
-    const role = "investor";
+    const { role } = useAuth();
 
     const navItems = [
-        { label: "Proyectos", icon: ToyBrick, to: "/projects", roles: ["admin"] },
+        { label: "Proyectos", icon: ToyBrick, to: "/projects", roles: ["admin", "investor"] },
         { label: "Inversores", icon: Users, to: "/investors", roles: ["admin"] },
-        { label: "Mercado", icon: Store, to: "/primary-market", roles: ["investor"] },
         { label: "Portfolio", icon: WalletCards, to: "/portfolio", roles: ["investor"] },
     ];
 
@@ -57,7 +58,16 @@ function DashboardLayout({ children }: DashboardLayoutProps) {
             {/* Content */}
             <div className="flex-1 flex justify-center overflow-auto">
                 <div className="w-full max-w-7xl pt-6 px-4">
-                    {children}
+                    <AnimatePresence mode="wait">
+                        <motion.div
+                            initial={{ opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -6 }}
+                            transition={{ duration: 0.2 }}
+                        >
+                            {children}
+                        </motion.div>
+                    </AnimatePresence>
                 </div>
             </div>
         </div>
