@@ -1,5 +1,5 @@
 import './App.css'
-import IndexPage from './modules/admin/projects/pages/IndexPage.tsx'
+import IndexPage from './modules/projects/pages/IndexPage.tsx'
 
 function App() {
     return (
