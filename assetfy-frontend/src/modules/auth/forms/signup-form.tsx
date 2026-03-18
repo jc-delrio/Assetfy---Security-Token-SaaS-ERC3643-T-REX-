@@ -25,13 +25,15 @@ export function SignupForm({
     const [step, setStep] = useState(1)
     const [loadingStep, setLoadingStep] = useState(0)
     const [done, setDone] = useState(false)
+    const [company, setCompany] = useState("")
+    const [country, setCountry] = useState("")
 
     useEffect(() => {
         if (step !== 3) return
-    
+
         setLoadingStep(0)
         setDone(false)
-    
+
         LOADING_STEPS.forEach((_, i) => {
             setTimeout(() => {
                 setLoadingStep(i + 1)
@@ -50,17 +52,41 @@ export function SignupForm({
         if (step > 1) setStep(step - 1)
     }
 
+    const handleSignup = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+
+        console.log("Signup", company, country);
+
+        setStep(4);
+
+        try {
+            const response = await fetch('http://localhost:3000/api/companies/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ company, country })
+            });
+
+            const data = await response.json();
+
+            if (!data.success) throw new Error(data.error);
+            console.log("Signup", company, country);
+
+        } catch (error: any) {
+            console.log("Error al conectar con el backend", error);
+        }
+    }
+
     return (
-        <form className={cn("flex flex-col gap-6", className)} {...props}>
+        <form className={cn("flex flex-col gap-6", className)} {...props} onSubmit={handleSignup}>
             <FieldGroup>
 
                 {/* Header */}
                 <div className="flex flex-col gap-1">
                     <h1 className="text-lg font-medium">Crear cuenta de empresa</h1>
-                    {step <= TOTAL_STEPS && ( 
+                    {step <= TOTAL_STEPS && (
                         <p className="text-sm text-balance text-muted-foreground">
                             Paso {step}/{TOTAL_STEPS}
-                        </p> 
+                        </p>
                     )}
                 </div>
 
@@ -86,6 +112,8 @@ export function SignupForm({
                                 type="text"
                                 placeholder="Ej: Empresa S.L."
                                 className="bg-background"
+                                value={company}
+                                onChange={(e) => setCompany(e.target.value)}
                             />
                         </Field>
 
@@ -96,6 +124,8 @@ export function SignupForm({
                                 type="text"
                                 placeholder="Ej: España"
                                 className="bg-background"
+                                value={country}
+                                onChange={(e) => setCountry(e.target.value)}
                             />
                         </Field>
 
@@ -137,6 +167,7 @@ export function SignupForm({
                         <Field>
                             <FieldLabel htmlFor="portalName">Nombre del portal</FieldLabel>
                             <Input
+                                name="portalName"
                                 id="portalName"
                                 type="text"
                                 placeholder="Ej: company.assetfy.es"
@@ -147,6 +178,7 @@ export function SignupForm({
                         <Field>
                             <FieldLabel htmlFor="mainColor">Color principal</FieldLabel>
                             <Input
+                                name="mainColor"
                                 id="mainColor"
                                 type="text"
                                 placeholder="#000000"
@@ -258,7 +290,7 @@ export function SignupForm({
                         )}
                         <Button
                             type={step === TOTAL_STEPS ? "submit" : "button"}
-                            onClick={step < TOTAL_STEPS ? handleNext : () => setStep(4)}
+                            onClick={step < TOTAL_STEPS ? handleNext : undefined}
                         >
                             {step === TOTAL_STEPS ? "Crear cuenta" : "Continuar"}
                         </Button>
