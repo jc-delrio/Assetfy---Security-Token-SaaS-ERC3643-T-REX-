@@ -19,12 +19,18 @@ const badgeVariants = cva(
         ghost:
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",
-        projectActive:
-          "bg-blue-100 text-blue-600 p-4",
         projectDraft:
+          "bg-neutral-100 text-neutral-600 p-4",
+        projectActive:
+          "bg-primary/15 text-primary p-4",
+        projectFinancing:
+          "bg-blue-100 text-blue-600 p-4",
+        projectPaused:
           "bg-neutral-100 text-neutral-600 p-4",
         projectComplete:
           "bg-neutral-900 text-neutral-200 p-4",
+        projectCancelled:
+          "bg-red-100 text-red-600 p-4",
         investorActive:
           "bg-green-100 text-green-600 p-4",
         investorPending:
