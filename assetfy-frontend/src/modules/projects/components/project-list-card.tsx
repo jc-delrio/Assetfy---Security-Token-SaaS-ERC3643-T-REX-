@@ -16,6 +16,19 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from "@/components/ui/dialog"
+import { Field, FieldGroup } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { Link } from "react-router-dom";
 
 import type { Project } from "@/modules/projects/types/project";
@@ -107,53 +120,178 @@ const ProjectListCard: React.FC<Project> = ({
                                     </DropdownMenuItem>
                                 )}
 
-                                <DropdownMenuItem disabled={!["draft", "active", "financing"].includes(status)}>
-                                    <Coins />
-                                    Financiación
-                                </DropdownMenuItem>
+                                <Dialog>
+                                    <DialogTrigger asChild disabled={!["draft", "active", "financing"].includes(status)}>
+                                        <DropdownMenuItem
+                                            disabled={!["draft", "active", "financing"].includes(status)}
+                                            onSelect={(e) => e.preventDefault()}
+                                        >
+                                            <Coins />
+                                            Financiación
+                                        </DropdownMenuItem>
+                                    </DialogTrigger>
+
+                                    <DialogContent>
+                                        <DialogHeader className="p-3">
+                                            <DialogTitle>Añadir financiación</DialogTitle>
+                                            <DialogDescription>
+                                                Añade la información sobre la financiación que necesita el proyecto.
+                                            </DialogDescription>
+                                        </DialogHeader>
+                                        <FieldGroup className="px-3">
+                                            <Field>
+                                                <Label htmlFor="amount">Cantidad</Label>
+                                                <Input id="amount" name="amount" placeholder="0" />
+                                            </Field>
+                                            <Field>
+                                                <Label htmlFor="tokenPrice">Precio del token</Label>
+                                                <Input id="tokenPrice" name="tokenPrice" placeholder="0" />
+                                                <div className="flex justify-between items-center">
+                                                    <p className="text-xs text-neutral-500">Nº de tokens</p>
+                                                    <p className="text-xs">0</p>
+                                                </div>
+                                            </Field>
+                                            <Field>
+                                                <Label htmlFor="minInvest">Inversión mínima</Label>
+                                                <Input id="minInvest" name="minInvest" placeholder="0" />
+                                            </Field>
+                                            <Field>
+                                                <Label htmlFor="maxInvest">Inversión máxima</Label>
+                                                <Input id="maxInvest" name="maxInvest" placeholder="0" />
+                                            </Field>
+                                        </FieldGroup>
+                                        <DialogFooter className="p-3">
+                                            <DialogClose>
+                                                <Button variant={"outline"}>Cancelar</Button>
+                                            </DialogClose>
+                                            <Button>Abrir financiación</Button>
+                                        </DialogFooter>
+                                    </DialogContent>
+                                </Dialog>
                             </DropdownMenuGroup>
                             
                             <DropdownMenuGroup>
                                 <DropdownMenuSeparator />
 
-                                {status === "paused" ? (
-                                    <DropdownMenuItem>
-                                        <CirclePlay />
-                                        Reanudar
-                                    </DropdownMenuItem>
-                                ) : (
-                                    <DropdownMenuItem disabled={!["active", "financing"].includes(status)}>
-                                        <CirclePause />
-                                        Pausar
-                                    </DropdownMenuItem>
-                                )}
+                                <Dialog>
+                                    {status === "paused" ? (
+                                        <DialogTrigger asChild>
+                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                                <CirclePlay />
+                                                Reanudar
+                                            </DropdownMenuItem>
+                                        </DialogTrigger>
+                                    ) : (
+                                        <DialogTrigger asChild disabled={!["active", "financing"].includes(status)}>
+                                            <DropdownMenuItem
+                                                disabled={!["active", "financing"].includes(status)}
+                                                onSelect={(e) => e.preventDefault()}
+                                            >
+                                                <CirclePause />
+                                                Pausar
+                                            </DropdownMenuItem>
+                                        </DialogTrigger>
+                                    )}
 
-                                {status === "cancelled" ? (
-                                    <DropdownMenuItem>
-                                        <RefreshCcw />
-                                        Reactivar
-                                    </DropdownMenuItem>
-                                ) : (
-                                    <DropdownMenuItem
-                                        variant="destructive"
-                                        disabled={!["draft", "active", "financing", "paused"].includes(status)}
-                                    >
-                                        <Ban />
-                                        Cancelar
-                                    </DropdownMenuItem>
-                                )}
+                                    <DialogContent>
+                                        <DialogHeader className="p-3">
+                                            <DialogTitle>
+                                                {status === "paused" ? "Reanudar el proyecto" : "¿Necesitas pausar el proyecto?" }</DialogTitle>
+                                            <DialogDescription>
+                                                {status === "paused" ?                                                      
+                                                    "Al reanudar el proyecto el acceso a la inversión volverá a habilitarse para tus usuarios." :
+                                                    "Si pausas el proyecto se bloqueará el acceso a inversión a tus usuarios hasta que vuelvas a reanudarlo. El proyecto seguirá visible en tu listado."
+                                                }
+                                            </DialogDescription>
+                                        </DialogHeader>
+                                        <DialogFooter className="p-3">
+                                            <DialogClose>
+                                                <Button variant={"outline"}>Cancelar</Button>
+                                            </DialogClose>
+                                            {status === "paused" ? 
+                                                <Button>Sí, reanudar</Button> :
+                                                <Button>Sí, pausar</Button>
+                                            }
+                                        </DialogFooter>
+                                    </DialogContent>
+                                </Dialog>
+
+                                <Dialog>
+                                    {status === "cancelled" ? (
+                                        <DialogTrigger asChild>
+                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                                <RefreshCcw />
+                                                Reactivar
+                                            </DropdownMenuItem>
+                                        </DialogTrigger>
+                                    ) : (
+                                        <DialogTrigger asChild disabled={!["draft", "active", "financing", "paused"].includes(status)}>
+                                            <DropdownMenuItem
+                                                variant="destructive"
+                                                disabled={!["active", "financing", "paused"].includes(status)}
+                                                onSelect={(e) => e.preventDefault()}
+                                            >
+                                                <Ban />
+                                                Cancelar
+                                            </DropdownMenuItem>
+                                        </DialogTrigger>
+                                    )}
+
+                                    <DialogContent>
+                                        <DialogHeader className="p-3">
+                                            <DialogTitle>
+                                                {status === "cancelled" ? "Reactivar el proyecto" : "¿Necesitas cancelar el proyecto?"}
+                                            </DialogTitle>
+                                            <DialogDescription>
+                                                {status === "cancelled"
+                                                    ? "Al reactivar el proyecto volverá a estar disponible y tus usuarios podrán acceder a él."
+                                                    : "Si cancelas el proyecto se eliminará del listado de proyectos a los que pueden acceder tus usuarios. Puedes deshacer esta acción más tarde."
+                                                }
+                                            </DialogDescription>
+                                        </DialogHeader>
+                                        <DialogFooter className="p-3">
+                                            <DialogClose>
+                                                <Button variant={"outline"}>Cancelar</Button>
+                                            </DialogClose>
+                                            {status === "cancelled"
+                                                ? <Button>Sí, reactivar</Button>
+                                                : <Button variant="destructive">Sí, cancelar</Button>
+                                            }
+                                        </DialogFooter>
+                                    </DialogContent>
+                                </Dialog>
                             </DropdownMenuGroup>
                             
                             <DropdownMenuGroup>
                                 <DropdownMenuSeparator />
                                 
-                                <DropdownMenuItem
-                                    variant="destructive"
-                                    disabled={status !== "cancelled"}
-                                >
-                                    <Trash2 />
-                                    Eliminar
-                                </DropdownMenuItem>
+                                <Dialog>
+                                    <DialogTrigger asChild disabled={status !== "cancelled"}>
+                                        <DropdownMenuItem
+                                            variant="destructive"
+                                            disabled={!["cancelled", "draft"].includes(status)}
+                                            onSelect={(e) => e.preventDefault()}
+                                        >
+                                            <Trash2 />
+                                            Eliminar
+                                        </DropdownMenuItem>
+                                    </DialogTrigger>
+
+                                    <DialogContent>
+                                        <DialogHeader className="p-3">
+                                            <DialogTitle>¿Eliminar el proyecto?</DialogTitle>
+                                            <DialogDescription>
+                                                Esta acción es permanente y no se puede deshacer. El proyecto y toda su información serán eliminados definitivamente.
+                                            </DialogDescription>
+                                        </DialogHeader>
+                                        <DialogFooter className="p-3">
+                                            <DialogClose>
+                                                <Button variant={"outline"}>Cancelar</Button>
+                                            </DialogClose>
+                                            <Button variant="destructive">Sí, eliminar</Button>
+                                        </DialogFooter>
+                                    </DialogContent>
+                                </Dialog>
                             </DropdownMenuGroup>
                         </DropdownMenuContent>
                     </DropdownMenu>
