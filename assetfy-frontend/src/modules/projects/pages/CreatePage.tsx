@@ -85,12 +85,44 @@ export default function CreatePage() {
         if (isStep3Valid) setCurrentStep(4);
     };
 
-    const handleCreateProject = () => {
+    const handleCreateProject = async () => {
         console.log({
             project: projectData,
             tokenomics: tokenData,
             documents: documentData,
         });
+
+        // 1. Obtener la direccion STO de la compañia que registra el activo
+        // TODO
+        const stoAddress = "0x1234567890123456789012345678901234567890";
+
+        // 2. Pasar STO Nombre y simbolo para generar el contrato del security token
+        // TODO
+        const tokenName = "Token Name";
+        const tokenSymbol = "TOKEN";
+
+        // 3. Llamada a backend para desplegar security token
+        try {
+            const response = await fetch('http://localhost:3000/api/assets/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ stoAddress, tokenName, tokenSymbol })
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || `Error del servidor: ${response.status}`);
+            }
+
+            const dataAsset = await response.json();
+            if (!dataAsset.success) throw new Error(dataAsset.error);
+
+            console.log("Asset registrado correctamente:", dataAsset);
+
+        } catch (fetchError: any) {
+            console.error("Error al registrar el asset en el backend:", fetchError);
+            alert("Error al registrar el asset en el backend");
+        }
     };
 
     return (
