@@ -8,6 +8,17 @@ import {
     FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { useNavigate } from "react-router-dom"
+import { supabase } from "@/services/supabase"
+
+type CompanyData = {
+    company: string;
+    country: string;
+    portal: string;
+    color: string;
+    logo: string;
+    wallet: string;
+};
 
 const TOTAL_STEPS = 3
 
@@ -25,13 +36,24 @@ export function SignupForm({
     const [step, setStep] = useState(1)
     const [loadingStep, setLoadingStep] = useState(0)
     const [done, setDone] = useState(false)
+    const [companyData, setCompanyData] = useState<CompanyData>({
+        company: "",
+        country: "",
+        portal: "",
+        color: "",
+        logo: "",
+        wallet: "",
+    });
+    const [authData, setAuthData] = useState({ email: "", password: "" })
+
+    const navigate = useNavigate();
 
     useEffect(() => {
         if (step !== 3) return
-    
+
         setLoadingStep(0)
         setDone(false)
-    
+
         LOADING_STEPS.forEach((_, i) => {
             setTimeout(() => {
                 setLoadingStep(i + 1)
@@ -50,17 +72,54 @@ export function SignupForm({
         if (step > 1) setStep(step - 1)
     }
 
+    const handleSignup = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+
+        setStep(4);
+
+        try {
+            const { data: authResponse, error: authError } = await supabase.auth.signUp({
+                email: authData.email,
+                password: authData.password,
+            });
+
+            if (authError) throw authError;
+            if (!authResponse.user) throw new Error("No se pudo crear el usuario.");
+
+            const response = await fetch('http://localhost:3000/api/companies/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ companyData: { ...companyData, id: authResponse.user.id } })
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || `Error del servidor: ${response.status}`);
+            }
+
+            const dataCompany = await response.json();
+            if (!dataCompany.success) throw new Error(dataCompany.error);
+
+            console.log("Compañia registrada correctamente:", dataCompany);
+            navigate("/");
+
+        } catch (fetchError: any) {
+            console.error("Error al registrar la compañia en el backend:", fetchError);
+            alert("Error al registrar la compañia en el backend");
+        }
+    }
+
     return (
-        <form className={cn("flex flex-col gap-6", className)} {...props}>
+        <form className={cn("flex flex-col gap-6", className)} {...props} onSubmit={handleSignup}>
             <FieldGroup>
 
                 {/* Header */}
                 <div className="flex flex-col gap-1">
                     <h1 className="text-lg font-medium">Crear cuenta de empresa</h1>
-                    {step <= TOTAL_STEPS && ( 
+                    {step <= TOTAL_STEPS && (
                         <p className="text-sm text-balance text-muted-foreground">
                             Paso {step}/{TOTAL_STEPS}
-                        </p> 
+                        </p>
                     )}
                 </div>
 
@@ -86,6 +145,8 @@ export function SignupForm({
                                 type="text"
                                 placeholder="Ej: Empresa S.L."
                                 className="bg-background"
+                                value={companyData.company}
+                                onChange={(e) => setCompanyData({ ...companyData, company: e.target.value })}
                             />
                         </Field>
 
@@ -96,6 +157,8 @@ export function SignupForm({
                                 type="text"
                                 placeholder="Ej: España"
                                 className="bg-background"
+                                value={companyData.country}
+                                onChange={(e) => setCompanyData({ ...companyData, country: e.target.value })}
                             />
                         </Field>
 
@@ -106,6 +169,8 @@ export function SignupForm({
                                 type="email"
                                 placeholder="Ej: empresa@email.com"
                                 className="bg-background"
+                                value={authData.email}
+                                onChange={(e) => setAuthData({ ...authData, email: e.target.value })}
                             />
                         </Field>
 
@@ -115,6 +180,8 @@ export function SignupForm({
                                 id="password"
                                 type="password"
                                 className="bg-background"
+                                value={authData.password}
+                                onChange={(e) => setAuthData({ ...authData, password: e.target.value })}
                             />
                             <FieldDescription>Al menos 8 caracteres.</FieldDescription>
                         </Field>
@@ -137,20 +204,26 @@ export function SignupForm({
                         <Field>
                             <FieldLabel htmlFor="portalName">Nombre del portal</FieldLabel>
                             <Input
+                                name="portalName"
                                 id="portalName"
                                 type="text"
                                 placeholder="Ej: company.assetfy.es"
                                 className="bg-background"
+                                value={companyData.portal}
+                                onChange={(e) => setCompanyData({ ...companyData, portal: e.target.value })}
                             />
                         </Field>
 
                         <Field>
                             <FieldLabel htmlFor="mainColor">Color principal</FieldLabel>
                             <Input
+                                name="mainColor"
                                 id="mainColor"
                                 type="text"
                                 placeholder="#000000"
                                 className="bg-background"
+                                value={companyData.color}
+                                onChange={(e) => setCompanyData({ ...companyData, color: e.target.value })}
                             />
                         </Field>
 
@@ -160,6 +233,8 @@ export function SignupForm({
                                 id="companyLogo"
                                 type="file"
                                 className="bg-background"
+                                value={companyData.logo}
+                                onChange={(e) => setCompanyData({ ...companyData, logo: e.target.value })}
                             />
                         </Field>
 
@@ -258,7 +333,7 @@ export function SignupForm({
                         )}
                         <Button
                             type={step === TOTAL_STEPS ? "submit" : "button"}
-                            onClick={step < TOTAL_STEPS ? handleNext : () => setStep(4)}
+                            onClick={step < TOTAL_STEPS ? handleNext : undefined}
                         >
                             {step === TOTAL_STEPS ? "Crear cuenta" : "Continuar"}
                         </Button>
@@ -267,7 +342,7 @@ export function SignupForm({
 
                 {step === 1 && (
                     <FieldDescription className="px-6 text-center">
-                        ¿Ya tienes una cuenta? <a href="#">Acceder</a>
+                        ¿Ya tienes una cuenta? <a href="/">Acceder</a>
                     </FieldDescription>
                 )}
             </FieldGroup>

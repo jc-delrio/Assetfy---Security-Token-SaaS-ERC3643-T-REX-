@@ -69,3 +69,32 @@ export const cancelFinancing = async (req, res) => {
         res.status(500).json({ error: error.shortMessage || error.message });
     }
 };
+
+export const invest = async (req, res) => {
+    try {
+        const { companyId, tokenAddress, amount } = req.body;
+        const { stoContract } = await getCompanyStoContract(companyId);
+
+        const tx = await stoContract.invest(tokenAddress, amount);
+        const receipt = await tx.wait();
+
+        res.json({ success: true, txHash: receipt.hash, action: "Inversión realizada" });
+    } catch (error) {
+        res.status(500).json({ error: error.shortMessage || error.message });
+    }
+};
+
+export const rejectInvestment = async (req, res) => {
+    try {
+        const { companyId, tokenAddress, investor } = req.body;
+        const { stoContract } = await getCompanyStoContract(companyId);
+
+        const tx = await stoContract.rejectInvestment(tokenAddress, investor);
+        const receipt = await tx.wait();
+
+        res.json({ success: true, txHash: receipt.hash, action: "Inversión rechazada" });
+    } catch (error) {
+        res.status(500).json({ error: error.shortMessage || error.message });
+    }
+};
+

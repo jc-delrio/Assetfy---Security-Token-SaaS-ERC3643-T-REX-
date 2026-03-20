@@ -56,6 +56,21 @@ export const registerAsset = async (req, res) => {
 
         // 3. Extraemos la dirección del nuevo token
         const newTokenAddress = await trexFactory.getToken(salt);
+        console.log(`Token desplegado en la dirección: ${newTokenAddress}`);
+
+        // 4. Guardar en Supabase
+        const { data, error } = await supabase
+            .from('assets')
+            .insert([{
+                name: tokenName,
+                symbol: tokenSymbol,
+                address: newTokenAddress,
+                stoAddress: stoAddress,
+            }])
+            .select();
+
+        if (error) throw new Error(`Fallo en Supabase: ${error.message}`);
+        console.log(`\n ----- Activo ${tokenName} guardado en Supabase con ID: ${data[0].id}, STO Address: ${stoAddress}`);
 
         res.json({ success: true, tokenAddress: newTokenAddress, txHash: tx.hash });
 
