@@ -1,4 +1,4 @@
-import { Ban, ChartPie, CirclePause, CirclePlay, Coins, EllipsisVertical, Eye, Pencil, RefreshCcw, Trash2 } from "lucide-react";
+import { Ban, ChartPie, CirclePause, CirclePlay, Coins, EllipsisVertical, Eye, RefreshCcw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
     Card,
@@ -91,13 +91,6 @@ const ProjectListCard: React.FC<Project> = ({
                         <DropdownMenuContent>
                             <DropdownMenuGroup>
                                 <DropdownMenuLabel>Acciones</DropdownMenuLabel>
-
-                                <Link to="/projects/id" onClick={(e) => status === "completed" && e.preventDefault()}>
-                                    <DropdownMenuItem disabled={status === "completed"}>
-                                        <Pencil />
-                                        Editar
-                                    </DropdownMenuItem>
-                                </Link>
 
                                 <Link to="/projects/id">
                                     <DropdownMenuItem>

@@ -1,10 +1,14 @@
 import DashboardLayout from "@/components/layouts/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, Building2, FileText } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
+import { ArrowLeft, Building2, FileText, Pencil } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useAuth } from "@/context/auth-context";
 
 export default function DetailsPage() {
+    const { role } = useAuth();
+
     return (
         <DashboardLayout>
             <div className="flex flex-col gap-4 pb-6">
@@ -16,20 +20,22 @@ export default function DetailsPage() {
                             </Button>
                         </Link>
 
-                        <div className="flex flex-col">
+                        <div>
                             <p className="font-medium">Título del proyecto</p>
-                            <p className="text-sm text-neutral-500">Vista detalle de #DOC1</p>
                         </div>
                     </div>
-                    <div className="flex gap-2">
-                        <Button>
-                            Editar
-                        </Button>
-                    </div>
+                    {role === "admin" && (
+                        <div className="flex gap-2">
+                            <Button>
+                                <Pencil />
+                                Editar
+                            </Button>
+                        </div>
+                    )}
                 </div>
 
                 <div className="grid grid-cols-12 gap-2">
-                    <div className="col-span-6 flex flex-col gap-2">
+                    <div className="md:col-span-6 col-span-12 flex flex-col gap-2">
                         <Card>
                             <CardHeader>
                                 <div className="relative w-full h-80 rounded bg-primary/50">
@@ -62,11 +68,11 @@ export default function DetailsPage() {
                                 <div className="flex flex-col gap-1">
                                     <div className="flex items-center justify-between">
                                         <p className="text-neutral-500">Supply disponible:</p>
-                                        <p className="font-medium">20.000<span className="text-neutral-500 font-light">/100.000</span></p>
+                                        <p className="font-medium">20.000<span className="text-neutral-500 font-light">/200.000</span></p>
                                     </div>
                                     <div className="flex items-center justify-between">
                                         <p className="text-neutral-500">Precio token:</p>
-                                        <p className="font-medium">100,00 €</p>
+                                        <p className="font-medium">100 €</p>
                                     </div>
                                     <div className="flex items-center justify-between">
                                         <p className="text-neutral-500">Rentabilidad:</p>
@@ -113,13 +119,82 @@ export default function DetailsPage() {
                             </CardContent>
                         </Card>
                     </div>
-                    <Card className="col-span-6">
-                        <CardHeader>
-                            <CardTitle>
-                                Inversiones
-                            </CardTitle>
-                        </CardHeader>
-                    </Card>
+
+                    {role === "admin" && (
+                        <div className="md:col-span-6 col-span-12 flex flex-col gap-2">
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>
+                                        Financiación
+                                    </CardTitle>
+                                    <CardDescription>
+                                        <div className="flex items-center justify-between">
+                                            <p>Recaudado:</p>
+                                            <p className="font-medium text-neutral-900">180.000<span className="font-normal text-neutral-500">/200.000 €</span></p>
+                                        </div>
+                                        <div className="flex items-center justify-between">
+                                            <p>Inversión mínima:</p>
+                                            <p>100 €</p>
+                                        </div>
+                                        <div className="flex items-center justify-between">
+                                            <p>Inversión máxima:</p>
+                                            <p>5.000 €</p>
+                                        </div>
+                                    </CardDescription>
+                                </CardHeader>
+                                <Separator />
+                                <CardContent>
+                                    <div className="flex flex-col gap-6">
+                                        <div className="flex flex-col gap-2">
+                                            <div className="flex md:flex-row flex-col md:gap-0 gap-2 md:items-center items-start justify-between">
+                                                <p className="text-neutral-500">#2 · Abierta el 12 de marzo de 2026</p>
+                                                <p className="font-medium">80.000<span className="font-normal text-neutral-500">/100.000 €</span></p>
+                                            </div>
+                                            <div className="relative w-full h-2 bg-neutral-100 rounded-full">
+                                                <div className="absolute w-[80%] h-2 bg-emerald-600 rounded-full"></div>
+                                            </div>
+                                        </div>
+
+                                        <div className="flex flex-col gap-2">
+                                            <div className="flex md:flex-row flex-col md:gap-0 gap-2 md:items-center items-start justify-between">
+                                                <p className="text-neutral-500">#1 · Abierta el 1 de febrero de 2026</p>
+                                                <p className="font-medium">100.000<span className="font-normal text-neutral-500">/100.000 €</span></p>
+                                            </div>
+                                            <div className="relative w-full h-2 bg-neutral-100 rounded-full">
+                                                <div className="absolute w-full h-2 bg-emerald-600 rounded-full"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>
+                                        Inversiones
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="grid grid-cols-12 md:gap-0 gap-2 items-center border rounded-lg p-4">
+                                        <p className="md:col-span-6 col-span-12 font-medium">Nombre Apellido Apellido</p>                                        
+                                        <p className="md:col-span-3 col-span-6 font-medium">5.000 €</p>
+                                        <p className="md:col-span-3 col-span-6 font-medium">500 <span className="font-normal text-neutral-500">#ASSY1</span></p>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        </div>
+                    )}
+
+                    {role === "investor" && (
+                        <div className="md:col-span-6 col-span-12 flex flex-col gap-2">
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>
+                                        Invertir
+                                    </CardTitle>
+                                </CardHeader>
+                            </Card>
+                        </div>
+                    )}
                 </div>
             </div>
         </DashboardLayout>
