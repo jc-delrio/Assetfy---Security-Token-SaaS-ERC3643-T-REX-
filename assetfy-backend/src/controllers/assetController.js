@@ -1,6 +1,7 @@
 import { ethers } from 'ethers';
 import fs from 'fs';
 import { provider } from '../services/blockchain.js';
+import { supabase } from '../config/supabase.js';
 import dotenv from 'dotenv';
 dotenv.config();
 
@@ -74,6 +75,22 @@ export const registerAsset = async (req, res) => {
 
         res.json({ success: true, tokenAddress: newTokenAddress, txHash: tx.hash });
 
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+};
+
+export const getAssetInfo = async (req, res) => {
+    try {
+        const { assetId } = req.body;
+        const { data, error } = await supabase
+            .from('assets')
+            .select('*')
+            .eq('id', assetId)
+            .single();
+
+        if (error) throw error;
+        res.json({ assetInfo: data });
     } catch (error) {
         res.status(500).json({ error: error.message });
     }

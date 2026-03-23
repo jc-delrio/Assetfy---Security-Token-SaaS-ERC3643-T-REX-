@@ -1,9 +1,9 @@
 import { ethers } from 'ethers';
 import fs from 'fs';
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
-import { supabase } from '../config/supabase.js';
 import { encryptPrivateKey } from '../utils/crypto.js';
 import { provider } from '../services/blockchain.js';
+import { supabase } from '../config/supabase.js';
 import dotenv from 'dotenv';
 dotenv.config();
 
@@ -76,6 +76,22 @@ export const registerCompany = async (req, res) => {
             if (updateError) throw new Error(`Fallo en Supabase: ${updateError.message}`);
         }
 
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+};
+
+export const getCompanySTOAddress = async (req, res) => {
+    try {
+        const { userId } = req.body;
+        const { data, error } = await supabase
+            .from('companies')
+            .select('sto_address')
+            .eq('id', userId)
+            .single();
+
+        if (error) throw error;
+        res.json({ stoAddress: data.sto_address });
     } catch (error) {
         res.status(500).json({ error: error.message });
     }

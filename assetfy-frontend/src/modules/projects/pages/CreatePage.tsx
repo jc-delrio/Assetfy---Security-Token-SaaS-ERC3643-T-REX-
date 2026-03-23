@@ -92,14 +92,19 @@ export default function CreatePage() {
             documents: documentData,
         });
 
-        // 1. Obtener la direccion STO de la compañia que registra el activo
+        // 1. Obtener la direccion STO de la compañia que registra el activo (supabase via backend)
         // TODO
-        const stoAddress = "0x1234567890123456789012345678901234567890";
+        /*const stoAddress = await fetch('http://localhost:3000/api/companies/sto-address', {
+            method: 'GET',
+            headers: { 'Content-Type': 'application/json' },
+        });
+        */
+        const stoAddress = "0x9A676e781A523b5d0C0e43731313A708CB607508";
 
         // 2. Pasar STO Nombre y simbolo para generar el contrato del security token
         // TODO
-        const tokenName = "Token Name";
-        const tokenSymbol = "TOKEN";
+        const tokenName = projectData.projectName;
+        const tokenSymbol = tokenData.tokenSymbol;
 
         // 3. Llamada a backend para desplegar security token
         try {
