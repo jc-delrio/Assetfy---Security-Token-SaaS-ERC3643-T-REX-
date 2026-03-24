@@ -32,8 +32,9 @@ contract CompanySTO is AccessControl, Pausable, ReentrancyGuard {
         PENDING,    // Pendiente / Verificando
         FINANCING,  // En financiación
         PAUSED,     // En pausa
-        COMPLETED,  // Completado
-        CANCELLED   // Cancelado
+        COMPLETED,  // Financiacion Completada (Permite otra financiacion)
+        CANCELLED,  // Cancelado
+        ENDED       // Financiacion Finalizada (No permite otra financiacion)
     }
 
     // Estructura de parametros del Asset (Asignado por empresa emisora)
@@ -43,6 +44,8 @@ contract CompanySTO is AccessControl, Pausable, ReentrancyGuard {
         uint256 available;      // Cantidad disponible
         uint256 funds;          // Cantidad de fondos acumulados
         Status status;          // Estado del activo
+        uint256 minInvestment;  // Cantidad mínima de inversión
+        uint256 maxInvestment;  // Cantidad máxima de inversión
         bool allowRejects;      // El inversor puede rechazar su inversión si el proyecto se pausa
     }
 
@@ -54,6 +57,7 @@ contract CompanySTO is AccessControl, Pausable, ReentrancyGuard {
     event FinancingStarted(address indexed token, uint256 price, uint256 supply, uint256 available, uint256 timestamp);
     event FinancingCompleted(address indexed token, uint256 timestamp);
     event FinancingCancelled(address indexed token, uint256 timestamp);
+    event FinancingEnded(address indexed token, uint256 timestamp);
     event FinancingPaused(address indexed token, uint256 timestamp);
     event FinancingUnpaused(address indexed token, uint256 timestamp);
     event ContributionsWithdrawed(address indexed token, address indexed treasury, uint256 value, uint256 timestamp);
@@ -70,6 +74,13 @@ contract CompanySTO is AccessControl, Pausable, ReentrancyGuard {
     error ErrorNotEnoughBalance(uint256 balance, uint256 requested);
     error ErrorNothingToWithdraw(address token, address company);
     error ErrorNothingToRefund(address token, address investor);
+    error ErrorMinInvestmentZero();
+    error ErrorMaxInvestmentZero();
+    error ErrorMinInvestmentGreaterThanMaxInvestment();
+    error ErrorMaxInvestmentGreaterThanSupply();
+    error ErrorMinInvestmentNotReached(uint256 amount, uint256 minInvestment);
+    error ErrorMaxInvestmentExceeded(uint256 amount, uint256 maxInvestment);
+
     error ErrorNotAllowRejects(address token);
     error ErrorSupplyZero();
     error ErrorPriceZero();
@@ -165,9 +176,13 @@ function _mintTokensToInvestors(address token, uint256 rest) internal {
         @dev Solo la empresa emisora puede iniciar la financiación
         @dev El activo debe estar en estado PENDING o COMPLETED
     */
-    function startFinancing(address token, uint256 price, uint256 supply, bool allowRejects) external onlyRole(COMPANY) whenNotPaused {
+    function startFinancing(address token, uint256 price, uint256 supply, uint256 minInvestment, uint256 maxInvestment, bool allowRejects) external onlyRole(COMPANY) whenNotPaused {
         if (supply == 0) revert ErrorSupplyZero();
         if (price == 0) revert ErrorPriceZero();
+        if (minInvestment == 0) revert ErrorMinInvestmentZero();
+        if (maxInvestment == 0) revert ErrorMaxInvestmentZero();
+        if (minInvestment > maxInvestment) revert ErrorMinInvestmentGreaterThanMaxInvestment();
+        if (maxInvestment > supply) revert ErrorMaxInvestmentGreaterThanSupply();
         
         Asset storage asset = assets[token];
 
@@ -178,6 +193,8 @@ function _mintTokensToInvestors(address token, uint256 rest) internal {
         asset.supply += supply; // Se suma para acumular el total si hay varias fases
         asset.available = supply;
         asset.status = Status.FINANCING;
+        asset.minInvestment = minInvestment;
+        asset.maxInvestment = maxInvestment;
         asset.allowRejects = allowRejects;
 
         emit FinancingStarted(token, price, supply, supply, block.timestamp);
@@ -239,6 +256,16 @@ function _mintTokensToInvestors(address token, uint256 rest) internal {
         // TODO El contrato debe ELIMINARSE como agente para el token T-REX
     }
 
+    function endFinancing(address token) external onlyRole(COMPANY) whenNotPaused {
+        Asset storage asset = assets[token];
+        if(Status.COMPLETED != asset.status) revert ErrorStatusNotAllowed(asset.status); // Status Permitido: COMPLETED
+
+        asset.status = Status.ENDED;
+
+        emit FinancingEnded(token, block.timestamp);
+        // TODO: El contrato debe ELIMINARSE como agente para el token T-REX
+    }
+
     /**
     @notice Pausa la financiación
     @param token Dirección del token T-REX
@@ -297,6 +324,10 @@ function _mintTokensToInvestors(address token, uint256 rest) internal {
         Asset storage asset = assets[token];
         if(Status.FINANCING != asset.status) revert ErrorStatusNotAllowed(asset.status); // Status Permitido: FINANCING
         if (asset.available < amount) revert ErrorNotEnoughAvailable(asset.available, amount); // Revertir si la cantidad disponible es menor a la solicitada
+        
+        if (amount < asset.minInvestment) revert ErrorMinInvestmentNotReached(amount, asset.minInvestment); // Revertir si la cantidad es menor a la mínima
+        if (amount > asset.maxInvestment) revert ErrorMaxInvestmentExceeded(amount, asset.maxInvestment); // Revertir si la cantidad es mayor a la máxima
+        
         uint256 totalPrice = asset.price * amount;
         if (paymentToken.balanceOf(msg.sender) < totalPrice) revert ErrorNotEnoughBalance(paymentToken.balanceOf(msg.sender), totalPrice); // Revertir si el inversor no tiene fondos suficientes
 
