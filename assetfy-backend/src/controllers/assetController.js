@@ -2,6 +2,7 @@ import { ethers } from 'ethers';
 import fs from 'fs';
 import { provider } from '../services/blockchain.js';
 import { supabase } from '../config/supabase.js';
+import { getCompanyStoContract } from '../services/blockchain.js';
 import dotenv from 'dotenv';
 dotenv.config();
 
@@ -12,8 +13,10 @@ console.log(`Backend conectado usando la cuenta: ${platformWallet.address}`);
 
 export const registerAsset = async (req, res) => {
     try {
-        const { stoAddress, tokenName, tokenSymbol } = req.body;
-        console.log(`\n --- REGISTRANDO ACTIVO: ${tokenName} ---`);
+        const { companyID, assetData } = req.body;
+        console.log(`\n --- REGISTRANDO ACTIVO: ${assetData.name} ---`);
+
+        const { stoContract } = await getCompanyStoContract(companyID);
 
         // 1. Instanciamos el TREX Factory
         const factoryArtifact = JSON.parse(fs.readFileSync("./abis/TREXFactory.json", "utf8"));
@@ -22,13 +25,13 @@ export const registerAsset = async (req, res) => {
         // 2. Llamamos a deployTREXSuite (El STO debe ser agente)
         const tokenDetails = {
             owner: platformWallet.address, // El dueño del contrato
-            name: tokenName,
-            symbol: tokenSymbol,
+            name: assetData.name,
+            symbol: assetData.symbol,
             decimals: 18,
             irs: ethers.ZeroAddress, // Identity Registry Storage
             ONCHAINID: ethers.ZeroAddress, // ID del token
             irAgents: [platformWallet.address],
-            tokenAgents: [stoAddress],
+            tokenAgents: [stoContract],
             complianceModules: [],
             complianceSettings: [],
         };
@@ -43,7 +46,7 @@ export const registerAsset = async (req, res) => {
         };
 
         const bytes4Random = ethers.randomBytes(4);
-        const salt = ethers.solidityPackedKeccak256(["string", "string", "bytes4"], [tokenName, tokenSymbol, bytes4Random]);
+        const salt = ethers.solidityPackedKeccak256(["string", "string", "bytes4"], [assetData.name, assetData.symbol, bytes4Random]);
         //const salt = `token_rwa_${Date.now()}`;
         console.log(`Enviando transacción para desplegar token con salt: "${salt}"...`);
 
@@ -63,15 +66,19 @@ export const registerAsset = async (req, res) => {
         const { data, error } = await supabase
             .from('assets')
             .insert([{
-                name: tokenName,
-                symbol: tokenSymbol,
-                address: newTokenAddress,
-                stoAddress: stoAddress,
+                type: assetData.type,
+                region: assetData.region,
+                status: "pending",
+                description: assetData.description,
+                yield: assetData.yield,
+                name: assetData.name,
+                symbol: assetData.symbol,
+                address: newTokenAddress
             }])
             .select();
 
         if (error) throw new Error(`Fallo en Supabase: ${error.message}`);
-        console.log(`\n ----- Activo ${tokenName} guardado en Supabase con ID: ${data[0].id}, STO Address: ${stoAddress}`);
+        console.log(`\n ----- Activo ${assetData.name} guardado en Supabase con ID: ${data[0].id}`);
 
         res.json({ success: true, tokenAddress: newTokenAddress, txHash: tx.hash });
 

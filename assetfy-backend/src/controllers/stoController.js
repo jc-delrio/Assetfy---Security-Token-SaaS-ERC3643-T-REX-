@@ -2,10 +2,10 @@ import { getCompanyStoContract } from '../services/blockchain.js';
 
 export const startFinancing = async (req, res) => {
     try {
-        const { companyId, tokenAddress, price, supply, allowRejects } = req.body;
+        const { companyId, tokenAddress, price, supply, minInvestment, maxInvestment, allowRejects } = req.body;
         const { stoContract } = await getCompanyStoContract(companyId);
 
-        const tx = await stoContract.startFinancing(tokenAddress, price, supply, allowRejects);
+        const tx = await stoContract.startFinancing(tokenAddress, price, supply, minInvestment, maxInvestment, allowRejects);
         const receipt = await tx.wait();
 
         res.json({ success: true, txHash: receipt.hash, action: "Financiación Iniciada" });
@@ -70,6 +70,20 @@ export const cancelFinancing = async (req, res) => {
     }
 };
 
+export const endFinancing = async (req, res) => {
+    try {
+        const { companyId, tokenAddress } = req.body;
+        const { stoContract } = await getCompanyStoContract(companyId);
+
+        const tx = await stoContract.endFinancing(tokenAddress);
+        const receipt = await tx.wait();
+
+        res.json({ success: true, txHash: receipt.hash, action: "Financiación Finalizada" });
+    } catch (error) {
+        res.status(500).json({ error: error.shortMessage || error.message });
+    }
+};
+
 export const invest = async (req, res) => {
     try {
         const { companyId, tokenAddress, amount } = req.body;
@@ -86,10 +100,10 @@ export const invest = async (req, res) => {
 
 export const rejectInvestment = async (req, res) => {
     try {
-        const { companyId, tokenAddress, investor } = req.body;
+        const { companyId, tokenAddress } = req.body;
         const { stoContract } = await getCompanyStoContract(companyId);
 
-        const tx = await stoContract.rejectInvestment(tokenAddress, investor);
+        const tx = await stoContract.rejectInvestment(tokenAddress);
         const receipt = await tx.wait();
 
         res.json({ success: true, txHash: receipt.hash, action: "Inversión rechazada" });
