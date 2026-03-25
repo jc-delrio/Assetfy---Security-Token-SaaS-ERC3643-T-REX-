@@ -9,6 +9,8 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import FormCard from "@/components/ui/form-card";
+import { supabase } from "@/services/supabase.service";
+import { registerAsset } from "@/services/contracts.service";
 
 type ProjectData = {
     type: string;
@@ -86,48 +88,25 @@ export default function CreatePage() {
     };
 
     const handleCreateProject = async () => {
-        console.log({
-            project: projectData,
-            tokenomics: tokenData,
-            documents: documentData,
-        });
+        // 1. Obtener companyID
+        const companyID = await supabase.auth.getUser().then((res) => { return res.data.user?.id });
+        if (!companyID) {
+            console.error("No se ha encontrado el companyID");
+            return;
+        }
 
-        // 1. Obtener la direccion STO de la compañia que registra el activo (supabase via backend)
-        // TODO
-        /*const stoAddress = await fetch('http://localhost:3000/api/companies/sto-address', {
-            method: 'GET',
-            headers: { 'Content-Type': 'application/json' },
-        });
-        */
-        const stoAddress = "0x9A676e781A523b5d0C0e43731313A708CB607508";
-
-        // 2. Pasar STO Nombre y simbolo para generar el contrato del security token
-        // TODO
-        const tokenName = projectData.projectName;
-        const tokenSymbol = tokenData.tokenSymbol;
+        // 2. Preparar los datos del activo
+        const assetData = {
+            type: projectData.type,
+            region: projectData.region,
+            description: projectData.projectDescription,
+            yield: documentData.profitability,
+            name: projectData.projectName,
+            symbol: tokenData.tokenSymbol,
+        };
 
         // 3. Llamada a backend para desplegar security token
-        try {
-            const response = await fetch('http://localhost:3000/api/assets/register', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ stoAddress, tokenName, tokenSymbol })
-            });
-
-            if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.error || `Error del servidor: ${response.status}`);
-            }
-
-            const dataAsset = await response.json();
-            if (!dataAsset.success) throw new Error(dataAsset.error);
-
-            console.log("Asset registrado correctamente:", dataAsset);
-
-        } catch (fetchError: any) {
-            console.error("Error al registrar el asset en el backend:", fetchError);
-            alert("Error al registrar el asset en el backend");
-        }
+        await registerAsset(companyID, assetData);
     };
 
     return (
