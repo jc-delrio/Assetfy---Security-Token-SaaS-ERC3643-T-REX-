@@ -9,7 +9,8 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { useNavigate } from "react-router-dom"
-import { supabase } from "@/services/supabase"
+import { signUpUser } from "@/services/supabase.service"
+import { registerCompany } from "@/services/contracts.service"
 
 type CompanyData = {
     company: string;
@@ -74,35 +75,13 @@ export function SignupForm({
 
     const handleSignup = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-
         setStep(4);
 
         try {
-            const { data: authResponse, error: authError } = await supabase.auth.signUp({
-                email: authData.email,
-                password: authData.password,
-            });
-
-            if (authError) throw authError;
-            if (!authResponse.user) throw new Error("No se pudo crear el usuario.");
-
-            const response = await fetch('http://localhost:3000/api/companies/register', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ companyData: { ...companyData, id: authResponse.user.id } })
-            });
-
-            if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.error || `Error del servidor: ${response.status}`);
-            }
-
-            const dataCompany = await response.json();
-            if (!dataCompany.success) throw new Error(dataCompany.error);
-
-            console.log("Compañia registrada correctamente:", dataCompany);
+            const res = await signUpUser(authData.email, authData.password, "company");
+            if (!res.data.user) throw new Error("Usuario no encontrado");
+            await registerCompany({ ...companyData, id: res.data.user.id });
             navigate("/");
-
         } catch (fetchError: any) {
             console.error("Error al registrar la compañia en el backend:", fetchError);
             alert("Error al registrar la compañia en el backend");

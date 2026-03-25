@@ -1,0 +1,37 @@
+import { createClient } from '@supabase/supabase-js'
+
+const supabaseUrl = 'https://ywsdzpovjdnvbgysbmuq.supabase.co'
+const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl3c2R6cG92amRudmJneXNibXVxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQyNTk1ODksImV4cCI6MjA4OTgzNTU4OX0.PPDRDDniKICCeJAha_bzZbmNhPzsOy9n_7cVBOALl0I'
+
+export const supabase = createClient(supabaseUrl, supabaseAnonKey)
+
+export const signUpUser = async (email: string, password: string, role: string) => {
+    try {
+        const { data, error } = await supabase.auth.signUp({
+            email: email,
+            password: password,
+            options: {
+                data: {
+                    role: role,
+                }
+            }
+        });
+        return { data: data, error: error };
+    } catch (error) {
+        console.error("Error al registrar el usuario:", error);
+        throw error;
+    }
+}
+
+export const signInUser = async (email: string, password: string) => {
+    try {
+        const { data, error } = await supabase.auth.signInWithPassword({
+            email: email,
+            password: password,
+        });
+        return { data: data, error: error };
+    } catch (error) {
+        console.error("Error al iniciar sesión:", error);
+        throw error;
+    }
+}

@@ -8,7 +8,7 @@ import {
     FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { supabase } from "@/services/supabase"
+import { signInUser } from "@/services/supabase.service"
 import { useNavigate } from "react-router-dom"
 
 export function LoginForm({
@@ -20,18 +20,8 @@ export function LoginForm({
 
     const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-
-        const { data: authResponse, error: authError } = await supabase.auth.signInWithPassword({
-            email: authData.email,
-            password: authData.password,
-        });
-
-        if (authResponse.user) {
-            navigate("/projects");
-        }
-
-        if (authError) throw authError;
-        if (!authResponse.user) throw new Error("No se pudo crear el usuario.");
+        const { data: authResponse } = await signInUser(authData.email, authData.password);
+        if (authResponse.user) navigate("/projects");
     }
 
     return (
