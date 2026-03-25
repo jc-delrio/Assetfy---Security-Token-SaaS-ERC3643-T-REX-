@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Ban, ChartPie, CirclePause, CirclePlay, Coins, EllipsisVertical, Eye, RefreshCcw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -36,6 +37,8 @@ import { projectStatusMap } from "../utils/project-status";
 import { projectTypeMap } from "../utils/project-type";
 import { formatCurrency } from "@/utils/format-currency";
 import { formatNumber } from "@/utils/format-number";
+import { startFinancing } from "@/services/contracts.service";
+import { supabase } from "@/services/supabase.service";
 
 const ProjectListCard: React.FC<Project> = ({
     title,
@@ -47,6 +50,17 @@ const ProjectListCard: React.FC<Project> = ({
     status
 }) => {
     const IconType = projectTypeMap[type].icon;
+
+    const [price, setPrice] = useState(0);
+    const [minInvestment, setMinInvestment] = useState(0);
+    const [maxInvestment, setMaxInvestment] = useState(0);
+    const [allowRejects, setAllowRejects] = useState(false);
+
+    const handleStartFinancing = async () => {
+        const tokenAddress = (await supabase.from("assets").select("tokenAddress").eq("symbol", symbol).single()).data?.tokenAddress;
+        if (!tokenAddress) return alert("No se ha encontrado la dirección del token");
+        startFinancing(tokenAddress, price, supply, minInvestment, maxInvestment, allowRejects);
+    }
 
     return (
         <Card>
@@ -87,7 +101,7 @@ const ProjectListCard: React.FC<Project> = ({
                                 <EllipsisVertical />
                             </Button>
                         </DropdownMenuTrigger>
-                    
+
                         <DropdownMenuContent>
                             <DropdownMenuGroup>
                                 <DropdownMenuLabel>Acciones</DropdownMenuLabel>
@@ -138,7 +152,7 @@ const ProjectListCard: React.FC<Project> = ({
                                             </Field>
                                             <Field>
                                                 <Label htmlFor="tokenPrice">Precio del token</Label>
-                                                <Input id="tokenPrice" name="tokenPrice" placeholder="0" />
+                                                <Input id="tokenPrice" name="tokenPrice" placeholder="0" value={price} onChange={(e) => setPrice(Number(e.target.value))} />
                                                 <div className="flex justify-between items-center">
                                                     <p className="text-xs text-neutral-500">Nº de tokens</p>
                                                     <p className="text-xs">0</p>
@@ -146,23 +160,23 @@ const ProjectListCard: React.FC<Project> = ({
                                             </Field>
                                             <Field>
                                                 <Label htmlFor="minInvest">Inversión mínima</Label>
-                                                <Input id="minInvest" name="minInvest" placeholder="0" />
+                                                <Input id="minInvest" name="minInvest" placeholder="0" value={minInvestment} onChange={(e) => setMinInvestment(Number(e.target.value))} />
                                             </Field>
                                             <Field>
                                                 <Label htmlFor="maxInvest">Inversión máxima</Label>
-                                                <Input id="maxInvest" name="maxInvest" placeholder="0" />
+                                                <Input id="maxInvest" name="maxInvest" placeholder="0" value={maxInvestment} onChange={(e) => setMaxInvestment(Number(e.target.value))} />
                                             </Field>
                                         </FieldGroup>
                                         <DialogFooter className="p-3">
                                             <DialogClose>
                                                 <Button variant={"outline"}>Cancelar</Button>
                                             </DialogClose>
-                                            <Button>Abrir financiación</Button>
+                                            <Button onClick={handleStartFinancing}>Abrir financiación</Button>
                                         </DialogFooter>
                                     </DialogContent>
                                 </Dialog>
                             </DropdownMenuGroup>
-                            
+
                             <DropdownMenuGroup>
                                 <DropdownMenuSeparator />
 
@@ -189,9 +203,9 @@ const ProjectListCard: React.FC<Project> = ({
                                     <DialogContent>
                                         <DialogHeader className="p-3">
                                             <DialogTitle>
-                                                {status === "paused" ? "Reanudar el proyecto" : "¿Necesitas pausar el proyecto?" }</DialogTitle>
+                                                {status === "paused" ? "Reanudar el proyecto" : "¿Necesitas pausar el proyecto?"}</DialogTitle>
                                             <DialogDescription>
-                                                {status === "paused" ?                                                      
+                                                {status === "paused" ?
                                                     "Al reanudar el proyecto el acceso a la inversión volverá a habilitarse para tus usuarios." :
                                                     "Si pausas el proyecto se bloqueará el acceso a inversión a tus usuarios hasta que vuelvas a reanudarlo. El proyecto seguirá visible en tu listado."
                                                 }
@@ -201,7 +215,7 @@ const ProjectListCard: React.FC<Project> = ({
                                             <DialogClose>
                                                 <Button variant={"outline"}>Cancelar</Button>
                                             </DialogClose>
-                                            {status === "paused" ? 
+                                            {status === "paused" ?
                                                 <Button>Sí, reanudar</Button> :
                                                 <Button>Sí, pausar</Button>
                                             }
@@ -254,10 +268,10 @@ const ProjectListCard: React.FC<Project> = ({
                                     </DialogContent>
                                 </Dialog>
                             </DropdownMenuGroup>
-                            
+
                             <DropdownMenuGroup>
                                 <DropdownMenuSeparator />
-                                
+
                                 <Dialog>
                                     <DialogTrigger asChild disabled={status !== "cancelled"}>
                                         <DropdownMenuItem
