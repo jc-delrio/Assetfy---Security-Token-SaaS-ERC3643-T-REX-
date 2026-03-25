@@ -1,0 +1,97 @@
+// *** Company Register ***
+export const registerCompany = async (companyData: any) => {
+    try {
+        const response = await fetch('http://localhost:3000/api/companies/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ companyData })
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || `Error del servidor: ${response.status}`);
+        }
+
+        const dataCompany = await response.json();
+        if (!dataCompany.success) throw new Error(dataCompany.error);
+
+        console.log("Compañia registrada correctamente:", dataCompany);
+
+    } catch (fetchError: any) {
+        console.error("Error al registrar la compañia en el backend:", fetchError);
+        alert("Error al registrar la compañia en el backend");
+    }
+}
+
+// *** Asset Register ***
+export const registerAsset = async (companyID: string, assetData: any) => {
+    try {
+        const response = await fetch('http://localhost:3000/api/assets/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ companyID, assetData })
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || `Error del servidor: ${response.status}`);
+        }
+
+        const dataAsset = await response.json();
+        if (!dataAsset.success) throw new Error(dataAsset.error);
+
+        console.log("Asset registrado correctamente:", dataAsset);
+
+    } catch (fetchError: any) {
+        console.error("Error al registrar el asset en el backend:", fetchError);
+        alert("Error al registrar el asset en el backend");
+    }
+}
+
+// *** STO Contract ***
+export const startFinancing = async (tokenAddress: string, price: number, supply: number, minInvestment: number, maxInvestment: number, allowRejects: boolean) => {
+    try {
+        const response = await fetch('http://localhost:3000/api/sto/start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tokenAddress, price, supply, minInvestment, maxInvestment, allowRejects })
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || `Error del servidor: ${response.status}`);
+        }
+
+        const data = await response.json();
+        if (!data.success) throw new Error(data.error);
+
+        console.log("Financiación iniciada correctamente:", data);
+    } catch (error) {
+        console.error("Error al iniciar la financiación:", error);
+        alert("Error al iniciar la financiación");
+    }
+}
+
+export const invest = async (tokenAddress: string, amount: number) => {
+    try {
+        const response = await fetch('http://localhost:3000/api/sto/invest', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tokenAddress, amount })
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || `Error del servidor: ${response.status}`);
+        }
+
+        const data = await response.json();
+        if (!data.success) throw new Error(data.error);
+
+        console.log("Inversión realizada correctamente:", data);
+    } catch (error) {
+        console.error("Error al realizar la inversión:", error);
+        alert("Error al realizar la inversión");
+    }
+}
+
