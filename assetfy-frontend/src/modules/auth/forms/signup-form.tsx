@@ -8,20 +8,25 @@ import {
     FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { useNavigate } from "react-router-dom"
 import { signUpUser } from "@/services/supabase.service"
 import { registerCompany } from "@/services/contracts.service"
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectLabel,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select"
 
 type CompanyData = {
     company: string;
     country: string;
-    portal: string;
-    color: string;
-    logo: string;
     wallet: string;
 };
 
-const TOTAL_STEPS = 3
+const TOTAL_STEPS = 2
 
 const LOADING_STEPS = [
     "Creando tu cuenta...",
@@ -40,14 +45,9 @@ export function SignupForm({
     const [companyData, setCompanyData] = useState<CompanyData>({
         company: "",
         country: "",
-        portal: "",
-        color: "",
-        logo: "",
         wallet: "",
     });
     const [authData, setAuthData] = useState({ email: "", password: "" })
-
-    const navigate = useNavigate();
 
     useEffect(() => {
         if (step !== 3) return
@@ -75,13 +75,12 @@ export function SignupForm({
 
     const handleSignup = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        setStep(4);
+        setStep(3);
 
         try {
             const res = await signUpUser(authData.email, authData.password, "company");
             if (!res.data.user) throw new Error("Usuario no encontrado");
             await registerCompany({ ...companyData, id: res.data.user.id });
-            navigate("/");
         } catch (fetchError: any) {
             console.error("Error al registrar la compañia en el backend:", fetchError);
             alert("Error al registrar la compañia en el backend");
@@ -115,7 +114,7 @@ export function SignupForm({
                     ))}
                 </div>
 
-                {step === 1 && (
+                {step === 1 &&(
                     <>
                         <Field>
                             <FieldLabel htmlFor="company">Empresa</FieldLabel>
@@ -131,18 +130,28 @@ export function SignupForm({
 
                         <Field>
                             <FieldLabel htmlFor="country">País</FieldLabel>
-                            <Input
-                                id="country"
-                                type="text"
-                                placeholder="Ej: España"
-                                className="bg-background"
+                            <Select
                                 value={companyData.country}
-                                onChange={(e) => setCompanyData({ ...companyData, country: e.target.value })}
-                            />
+                                onValueChange={(value) => setCompanyData({ ...companyData, country: value })}
+                            >
+                                <SelectTrigger id="country" className="w-full">
+                                    <SelectValue placeholder="Selecciona un país" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectLabel>País</SelectLabel>
+                                        <SelectItem value="spain">España</SelectItem>
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
                         </Field>
+                    </>
+                )}
 
+                {step === 2 && (
+                    <>
                         <Field>
-                            <FieldLabel htmlFor="email">Email de contacto</FieldLabel>
+                            <FieldLabel htmlFor="email">Email de acceso</FieldLabel>
                             <Input
                                 id="email"
                                 type="email"
@@ -178,70 +187,8 @@ export function SignupForm({
                     </>
                 )}
 
-                {step === 2 && (
-                    <>
-                        <Field>
-                            <FieldLabel htmlFor="portalName">Nombre del portal</FieldLabel>
-                            <Input
-                                name="portalName"
-                                id="portalName"
-                                type="text"
-                                placeholder="Ej: company.assetfy.es"
-                                className="bg-background"
-                                value={companyData.portal}
-                                onChange={(e) => setCompanyData({ ...companyData, portal: e.target.value })}
-                            />
-                        </Field>
-
-                        <Field>
-                            <FieldLabel htmlFor="mainColor">Color principal</FieldLabel>
-                            <Input
-                                name="mainColor"
-                                id="mainColor"
-                                type="text"
-                                placeholder="#000000"
-                                className="bg-background"
-                                value={companyData.color}
-                                onChange={(e) => setCompanyData({ ...companyData, color: e.target.value })}
-                            />
-                        </Field>
-
-                        <Field>
-                            <FieldLabel htmlFor="companyLogo">Logo de empresa</FieldLabel>
-                            <Input
-                                id="companyLogo"
-                                type="file"
-                                className="bg-background"
-                                value={companyData.logo}
-                                onChange={(e) => setCompanyData({ ...companyData, logo: e.target.value })}
-                            />
-                        </Field>
-
-                        <FieldDescription className="px-6 text-center text-sm">
-                            <a href="#">Completar información más tarde</a>
-                        </FieldDescription>
-                    </>
-                )}
-
-                {step === 3 && (
-                    <>
-                        <Field>
-                            <div className="h-12 w-full flex items-center px-4 text-sm border rounded-lg">
-                                Conectar wallet
-                            </div>
-                            <div className="h-12 w-full flex items-center px-4 text-sm border rounded-lg">
-                                Wallet custodiada por Assetfy
-                            </div>
-                        </Field>
-
-                        <FieldDescription className="px-6 text-center text-sm">
-                            <a href="#">Completar información más tarde</a>
-                        </FieldDescription>
-                    </>
-                )}
-
                 {/* Success */}
-                {step === 4 && (
+                {step === 3 && (
                     <div className="flex flex-col gap-3 py-2">
                         {LOADING_STEPS.map((label, i) => {
                             const isCompleted = i < loadingStep
@@ -287,14 +234,14 @@ export function SignupForm({
                         })}
                         {done && (
                             <Button className="mt-2 w-full" type="button" asChild>
-                                <a href="/projects">Ir al dashboard</a>
+                                <a href="/">Acceder al dashboard</a>
                             </Button>
                         )}
                     </div>
                 )}
 
                 {/* Acciones */}
-                {step != 4 && (
+                {step != 3 && (
                     <Field
                         className={cn(
                             "grid",
