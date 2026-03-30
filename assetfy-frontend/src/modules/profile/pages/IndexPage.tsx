@@ -11,7 +11,7 @@ export default function IndexPage() {
 
     const { role } = useAuth();
 
-    const adminTabs = [
+    const companyTabs = [
         { value: "account", label: "Cuenta" },
         { value: "company", label: "Empresa" },
         { value: "identity", label: "Identidad" },
@@ -23,7 +23,7 @@ export default function IndexPage() {
         { value: "identity", label: "Identidad" },
     ];
 
-    const tabs = role === "admin" ? adminTabs : investorTabs;
+    const tabs = role === "company" ? companyTabs : investorTabs;
 
     return (
         <DashboardLayout>

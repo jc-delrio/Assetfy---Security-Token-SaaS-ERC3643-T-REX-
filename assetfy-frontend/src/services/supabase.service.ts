@@ -35,3 +35,13 @@ export const signInUser = async (email: string, password: string) => {
         throw error;
     }
 }
+
+export const signOut = async () => {
+    try {
+        const { error } = await supabase.auth.signOut();
+        return { error };
+    } catch (error) {
+        console.error("Error al cerrar sesión:", error);
+        throw error;
+    }
+}

@@ -24,7 +24,7 @@ export default function DetailsPage() {
                             <p className="font-medium">Título del proyecto</p>
                         </div>
                     </div>
-                    {role === "admin" && (
+                    {role === "company" && (
                         <div className="flex gap-2">
                             <Button>
                                 <Pencil />
@@ -120,7 +120,7 @@ export default function DetailsPage() {
                         </Card>
                     </div>
 
-                    {role === "admin" && (
+                    {role === "company" && (
                         <div className="md:col-span-6 col-span-12 flex flex-col gap-2">
                             <Card>
                                 <CardHeader>

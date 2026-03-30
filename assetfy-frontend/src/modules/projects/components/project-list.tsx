@@ -78,12 +78,12 @@ export default function ProjectList() {
     const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
     const statusOptions = [
         { value: "all", label: "Todos" },
-        { value: "draft", label: "Borrador", onlyAdmin: true },
+        { value: "draft", label: "Borrador", onlyCompany: true },
         { value: "active", label: "Activo" },
         { value: "financing", label: "En financiación" },
         { value: "paused", label: "Pausado" },
         { value: "completed", label: "Completado" },
-        { value: "cancelled", label: "Cancelado", onlyAdmin: true },
+        { value: "cancelled", label: "Cancelado", onlyCompany: true },
     ];
 
     const [typeFilter, setTypeFilter] = useState<string | undefined>(undefined);
@@ -110,7 +110,7 @@ export default function ProjectList() {
                     <SelectContent>
                         <SelectGroup>
                             {statusOptions
-                                .filter((option) => !option.onlyAdmin || role === "admin")
+                                .filter((option) => !option.onlyCompany || role === "company")
                                 .map((option) => (
                                     <SelectItem key={option.value} value={option.value}>
                                         {option.label}
@@ -138,7 +138,7 @@ export default function ProjectList() {
                     </SelectContent>
                 </Select>
                 
-                {role === 'admin' && (
+                {role === 'company' && (
                     <Link to="/projects/create">
                         <Button>
                             <Plus strokeWidth={2.5} />

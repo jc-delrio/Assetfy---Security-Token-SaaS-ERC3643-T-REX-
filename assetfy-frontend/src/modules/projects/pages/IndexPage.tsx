@@ -10,7 +10,7 @@ export default function IndexPage() {
         <DashboardLayout>
             <div className="flex flex-col gap-6 pb-6">
                 {/* Stats Section */}
-                {role === 'admin' && (
+                {role === 'company' && (
                     <div className="w-full grid lg:grid-cols-4 md:grid-cols-2 grid-cols-1 gap-2 transition-all">
                         <StatCard 
                             title="Nº de proyectos" 

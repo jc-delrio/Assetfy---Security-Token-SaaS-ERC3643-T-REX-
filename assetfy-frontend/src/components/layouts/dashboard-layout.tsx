@@ -13,8 +13,8 @@ function DashboardLayout({ children }: DashboardLayoutProps) {
     const { role } = useAuth();
 
     const navItems = [
-        { label: "Proyectos", icon: ToyBrick, to: "/projects", roles: ["admin", "investor"] },
-        { label: "Inversores", icon: Users, to: "/investors", roles: ["admin"] },
+        { label: "Proyectos", icon: ToyBrick, to: "/projects", roles: ["company", "investor"] },
+        { label: "Inversores", icon: Users, to: "/investors", roles: ["company"] },
         { label: "Portfolio", icon: WalletCards, to: "/portfolio", roles: ["investor"] },
     ];
 
@@ -24,11 +24,13 @@ function DashboardLayout({ children }: DashboardLayoutProps) {
             {/* Topbar */}
             <div className="w-full h-18 flex justify-center bg-background border-b">
                 <div className="w-full max-w-7xl flex items-center justify-between px-4">
-                    <img src="/images/assetfy-logo.svg" alt="assetfy-logo" />
+                    <a href="/projects" className="flex items-center gap-2 font-medium">
+                        <img src="/images/assetfy-logo.svg" alt="Assetfy Logo" />
+                    </a>
 
                     <div className="md:flex hidden items-center gap-2">
                         {navItems
-                            .filter(item => item.roles.includes(role))
+                            .filter((item) => (role ? item.roles.includes(role) : false))
                             .map(item => (
                                 <NavItem
                                     key={item.label}
