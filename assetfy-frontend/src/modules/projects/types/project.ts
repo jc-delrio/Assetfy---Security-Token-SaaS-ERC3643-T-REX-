@@ -1,9 +1,10 @@
 export type Project = {
-    title: string;
-    type: string;
-    symbol: string;
-    collected: number;
-    supply: number;
+    id: string;
+    name: string;
+    description: string;
     region: string;
     status: string;
+    symbol: string;
+    type: string;
+    profitability: number;
 };

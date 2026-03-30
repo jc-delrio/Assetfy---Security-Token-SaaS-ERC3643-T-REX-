@@ -4,6 +4,7 @@ const supabaseUrl = 'https://ywsdzpovjdnvbgysbmuq.supabase.co'
 const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl3c2R6cG92amRudmJneXNibXVxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQyNTk1ODksImV4cCI6MjA4OTgzNTU4OX0.PPDRDDniKICCeJAha_bzZbmNhPzsOy9n_7cVBOALl0I'
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey)
+import type { Project } from "@/modules/projects/types/project";
 
 export const signUpUser = async (email: string, password: string, role: string) => {
     try {
@@ -45,3 +46,16 @@ export const signOut = async () => {
         throw error;
     }
 }
+
+export const getProjects = async (): Promise<Project[]> => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error("No hay usuario autenticado");
+
+    const { data, error } = await supabase
+        .from("assets")
+        .select("*")
+        .eq("company_id", user.id);
+
+    if (error) throw new Error(error.message);
+    return data as Project[];
+};
