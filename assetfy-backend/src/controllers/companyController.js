@@ -35,9 +35,6 @@ export const registerCompany = async (req, res) => {
                 id: companyData.id,
                 name: companyData.company,
                 country: companyData.country,
-                portal: companyData.portal,
-                color: companyData.color,
-                logo: companyData.logo,
                 wallet: companyWalletAddress,
                 encrypted_pk: encryptedPK,
                 sto_address: predictedAddress
