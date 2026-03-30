@@ -10,6 +10,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { signInUser } from "@/services/supabase.service"
 import { useNavigate } from "react-router-dom"
+import { Loader2 } from "lucide-react"
 
 export function LoginForm({
     className,
@@ -17,12 +18,20 @@ export function LoginForm({
 }: React.ComponentProps<"form">) {
     const navigate = useNavigate();
     const [authData, setAuthData] = useState({ email: "", password: "" })
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
 
     const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
+        setError("");
         e.preventDefault();
-        const { data: authResponse } = await signInUser(authData.email, authData.password);
-        if (authResponse.user) navigate("/projects");
-    }
+        setLoading(true);
+        const { data, error } = await signInUser(authData.email, authData.password);
+        if (error) {
+            setLoading(false);
+            return setError("Credenciales incorrectas");
+        }
+        if (data.user) navigate("/projects");
+    };
 
     return (
         <form className={cn("flex flex-col gap-6", className)} {...props} onSubmit={handleLogin}>
@@ -55,8 +64,14 @@ export function LoginForm({
                     />
                 </Field>
 
+                {error && (
+                    <p className="text-xs text-center text-red-600">{error}</p>
+                )}
+
                 <Field>
-                    <Button type="submit">Continuar</Button>
+                    <Button type="submit">
+                        {loading ? <Loader2 className="animate-spin" /> : "Acceder" }
+                    </Button>
                 </Field>
 
                 <FieldDescription className="px-6 text-center">
