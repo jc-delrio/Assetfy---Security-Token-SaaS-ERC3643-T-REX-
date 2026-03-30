@@ -10,7 +10,7 @@ export const projectRoutes: RouteObject[] = [
         element: <ProtectedRoute />,
         children: [
             { path: "/projects", element: <IndexPage /> },
-            { path: "/projects/id/", element: <DetailsPage /> },
+            { path: "/projects/:id/", element: <DetailsPage /> },
         ]
     },
     {

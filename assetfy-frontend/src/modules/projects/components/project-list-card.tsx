@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Ban, ChartPie, CirclePause, CirclePlay, Coins, EllipsisVertical, Eye, RefreshCcw, Trash2 } from "lucide-react";
+import { Ban, ChartPie, CirclePause, CirclePlay, Coins, EllipsisVertical, Eye, SquareCheckBig, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
     Card,
@@ -35,57 +35,58 @@ import { Link } from "react-router-dom";
 import type { Project } from "@/modules/projects/types/project";
 import { projectStatusMap } from "../utils/project-status";
 import { projectTypeMap } from "../utils/project-type";
-import { formatCurrency } from "@/utils/format-currency";
-import { formatNumber } from "@/utils/format-number";
+import { projectRegionMap } from "../utils/project-region";
+import { formatCurrency, formatPercentage } from "@/utils/format-number";
 import { startFinancing } from "@/services/contracts.service";
 import { supabase } from "@/services/supabase.service";
 
 const ProjectListCard: React.FC<Project> = ({
-    title,
-    type,
-    symbol,
-    collected,
-    supply,
+    id,
+    name,
     region,
-    status
+    status,
+    symbol,
+    type,
+    profitability,
 }) => {
     const IconType = projectTypeMap[type].icon;
 
     const [price, setPrice] = useState(0);
     const [minInvestment, setMinInvestment] = useState(0);
     const [maxInvestment, setMaxInvestment] = useState(0);
-    const [allowRejects, setAllowRejects] = useState(false);
+    const [allowRejects] = useState(false);
 
     const handleStartFinancing = async () => {
         const tokenAddress = (await supabase.from("assets").select("tokenAddress").eq("symbol", symbol).single()).data?.tokenAddress;
         if (!tokenAddress) return alert("No se ha encontrado la dirección del token");
-        startFinancing(tokenAddress, price, supply, minInvestment, maxInvestment, allowRejects);
+        startFinancing(tokenAddress, price, 0, minInvestment, maxInvestment, allowRejects);
+        // startFinancing(tokenAddress, price, supply, minInvestment, maxInvestment, allowRejects);
     }
 
     return (
         <Card>
             <CardHeader className="relative grid grid-cols-12 items-center md:gap-0 gap-4 transition-all">
-                <div className="md:col-span-4 col-span-12 flex flex-col gap-1 truncate">
-                    <CardTitle className="truncate">{title}</CardTitle>
+                <div className="md:col-span-3 col-span-12 flex flex-col gap-1 truncate">
+                    <CardTitle className="truncate">{name}</CardTitle>
                     <CardDescription className="flex items-center gap-1">
                         <IconType size={16} />
                         {projectTypeMap[type]?.label} · #{symbol}
                     </CardDescription>
                 </div>
 
+                <div className="md:col-span-3 col-span-12 flex flex-col gap-1">
+                    <CardDescription>Recaudado</CardDescription>
+                    <CardTitle>{formatCurrency(0)}<span className="font-light text-neutral-500">/{formatCurrency(0)}</span></CardTitle>
+                </div>
+
+                <div className="md:col-span-2 col-span-6 flex flex-col gap-1">
+                    <CardDescription>Rentabilidad</CardDescription>
+                    <CardTitle>{formatPercentage(profitability)}</CardTitle>
+                </div>
+
                 <div className="md:col-span-2 col-span-6 flex flex-col gap-1">
                     <CardDescription>Región</CardDescription>
-                    <CardTitle>{region}</CardTitle>
-                </div>
-
-                <div className="md:col-span-2 col-span-6 flex flex-col gap-1">
-                    <CardDescription>Recaudado</CardDescription>
-                    <CardTitle>{formatCurrency(collected)}</CardTitle>
-                </div>
-
-                <div className="md:col-span-2 col-span-6 flex flex-col gap-1">
-                    <CardDescription>Supply disponible</CardDescription>
-                    <CardTitle>{formatNumber(supply)}</CardTitle>
+                    <CardTitle>{projectRegionMap[region]?.label}</CardTitle>
                 </div>
 
                 <div className="md:col-span-2 col-span-6">
@@ -106,13 +107,15 @@ const ProjectListCard: React.FC<Project> = ({
                             <DropdownMenuGroup>
                                 <DropdownMenuLabel>Acciones</DropdownMenuLabel>
 
-                                <Link to="/projects/id">
+                                {/* Details */}
+                                <Link to={`/projects/${id}`}>
                                     <DropdownMenuItem>
                                         <Eye />
                                         Detalles
                                     </DropdownMenuItem>
                                 </Link>
 
+                                {/* Sharing */}
                                 {["active", "financing"].includes(status) ? (
                                     <Link to="/projects/id/distribution">
                                         <DropdownMenuItem>
@@ -126,7 +129,8 @@ const ProjectListCard: React.FC<Project> = ({
                                         Reparto
                                     </DropdownMenuItem>
                                 )}
-
+                                
+                                {/* Financing */}
                                 <Dialog>
                                     <DialogTrigger asChild disabled={!["draft", "active", "financing"].includes(status)}>
                                         <DropdownMenuItem
@@ -168,7 +172,7 @@ const ProjectListCard: React.FC<Project> = ({
                                             </Field>
                                         </FieldGroup>
                                         <DialogFooter className="p-3">
-                                            <DialogClose>
+                                            <DialogClose asChild>
                                                 <Button variant={"outline"}>Cancelar</Button>
                                             </DialogClose>
                                             <Button onClick={handleStartFinancing}>Abrir financiación</Button>
@@ -180,6 +184,7 @@ const ProjectListCard: React.FC<Project> = ({
                             <DropdownMenuGroup>
                                 <DropdownMenuSeparator />
 
+                                {/* Pause & Unpause */}
                                 <Dialog>
                                     {status === "paused" ? (
                                         <DialogTrigger asChild>
@@ -212,7 +217,7 @@ const ProjectListCard: React.FC<Project> = ({
                                             </DialogDescription>
                                         </DialogHeader>
                                         <DialogFooter className="p-3">
-                                            <DialogClose>
+                                            <DialogClose asChild>
                                                 <Button variant={"outline"}>Cancelar</Button>
                                             </DialogClose>
                                             {status === "paused" ?
@@ -223,26 +228,49 @@ const ProjectListCard: React.FC<Project> = ({
                                     </DialogContent>
                                 </Dialog>
 
+                                {/* Close */}
                                 <Dialog>
-                                    {status === "cancelled" ? (
-                                        <DialogTrigger asChild>
-                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                                                <RefreshCcw />
-                                                Reactivar
-                                            </DropdownMenuItem>
-                                        </DialogTrigger>
-                                    ) : (
-                                        <DialogTrigger asChild disabled={!["draft", "active", "financing", "paused"].includes(status)}>
-                                            <DropdownMenuItem
-                                                variant="destructive"
-                                                disabled={!["active", "financing", "paused"].includes(status)}
-                                                onSelect={(e) => e.preventDefault()}
-                                            >
-                                                <Ban />
-                                                Cancelar
-                                            </DropdownMenuItem>
-                                        </DialogTrigger>
-                                    )}
+                                    <DialogTrigger asChild disabled={!["draft", "active", "financing", "paused"].includes(status)}>
+                                        <DropdownMenuItem
+                                            disabled={!["active", "paused"].includes(status)}
+                                            onSelect={(e) => e.preventDefault()}
+                                        >
+                                            <SquareCheckBig />
+                                            Cerrar proyecto
+                                        </DropdownMenuItem>
+                                    </DialogTrigger>
+
+                                    <DialogContent>
+                                        <DialogHeader className="p-3">
+                                            <DialogTitle>
+                                                Cerrar
+                                            </DialogTitle>
+                                            <DialogDescription>
+                                                ¡Enhorabuena, proyecto completado!<br/>
+                                                Al cerrar el proyecto comunicarás a tus inversores la finalización del mismo.
+                                            </DialogDescription>
+                                        </DialogHeader>
+                                        <DialogFooter className="p-3">
+                                            <DialogClose asChild>
+                                                <Button variant={"outline"}>Cancelar</Button>
+                                            </DialogClose>
+                                            <Button>Sí, cerrar</Button>
+                                        </DialogFooter>
+                                    </DialogContent>
+                                </Dialog>
+
+                                {/* Cancel */}
+                                <Dialog>
+                                    <DialogTrigger asChild disabled={!["draft", "active", "financing", "paused"].includes(status)}>
+                                        <DropdownMenuItem
+                                            variant="destructive"
+                                            disabled={!["active", "financing", "paused"].includes(status)}
+                                            onSelect={(e) => e.preventDefault()}
+                                        >
+                                            <Ban />
+                                            Cancelar
+                                        </DropdownMenuItem>
+                                    </DialogTrigger>
 
                                     <DialogContent>
                                         <DialogHeader className="p-3">
@@ -250,20 +278,14 @@ const ProjectListCard: React.FC<Project> = ({
                                                 {status === "cancelled" ? "Reactivar el proyecto" : "¿Necesitas cancelar el proyecto?"}
                                             </DialogTitle>
                                             <DialogDescription>
-                                                {status === "cancelled"
-                                                    ? "Al reactivar el proyecto volverá a estar disponible y tus usuarios podrán acceder a él."
-                                                    : "Si cancelas el proyecto se eliminará del listado de proyectos a los que pueden acceder tus usuarios. Puedes deshacer esta acción más tarde."
-                                                }
+                                                Si cancelas el proyecto se eliminará del listado de proyectos a los que pueden acceder tus usuarios. Puedes deshacer esta acción más tarde.
                                             </DialogDescription>
                                         </DialogHeader>
                                         <DialogFooter className="p-3">
-                                            <DialogClose>
+                                            <DialogClose asChild>
                                                 <Button variant={"outline"}>Cancelar</Button>
                                             </DialogClose>
-                                            {status === "cancelled"
-                                                ? <Button>Sí, reactivar</Button>
-                                                : <Button variant="destructive">Sí, cancelar</Button>
-                                            }
+                                            <Button variant="destructive">Sí, cancelar</Button>
                                         </DialogFooter>
                                     </DialogContent>
                                 </Dialog>
@@ -272,6 +294,7 @@ const ProjectListCard: React.FC<Project> = ({
                             <DropdownMenuGroup>
                                 <DropdownMenuSeparator />
 
+                                {/* Delete */}
                                 <Dialog>
                                     <DialogTrigger asChild disabled={status !== "cancelled"}>
                                         <DropdownMenuItem
@@ -292,7 +315,7 @@ const ProjectListCard: React.FC<Project> = ({
                                             </DialogDescription>
                                         </DialogHeader>
                                         <DialogFooter className="p-3">
-                                            <DialogClose>
+                                            <DialogClose asChild>
                                                 <Button variant={"outline"}>Cancelar</Button>
                                             </DialogClose>
                                             <Button variant="destructive">Sí, eliminar</Button>
