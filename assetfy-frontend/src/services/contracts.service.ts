@@ -49,12 +49,12 @@ export const registerAsset = async (companyID: string, assetData: any) => {
 }
 
 // *** STO Contract ***
-export const startFinancing = async (tokenAddress: string, price: number, supply: number, minInvestment: number, maxInvestment: number, allowRejects: boolean) => {
+export const startFinancing = async (companyId: string, tokenAddress: string, price: number, supply: number, minInvestment: number, maxInvestment: number, allowRejects: boolean) => {
     try {
         const response = await fetch('http://localhost:3000/api/sto/start', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ tokenAddress, price, supply, minInvestment, maxInvestment, allowRejects })
+            body: JSON.stringify({ companyId, tokenAddress, price, supply, minInvestment, maxInvestment, allowRejects })
         });
 
         if (!response.ok) {

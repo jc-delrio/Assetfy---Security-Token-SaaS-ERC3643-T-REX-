@@ -1,3 +1,4 @@
+import { ethers } from "ethers";
 import { getCompanyStoContract } from '../services/blockchain.js';
 
 export const startFinancing = async (req, res) => {
@@ -5,12 +6,12 @@ export const startFinancing = async (req, res) => {
         const { companyId, tokenAddress, price, supply, minInvestment, maxInvestment, allowRejects } = req.body;
         const { stoContract } = await getCompanyStoContract(companyId);
 
-        const tx = await stoContract.startFinancing(tokenAddress, price, supply, minInvestment, maxInvestment, allowRejects);
+        const tx = await stoContract.startFinancing(tokenAddress, ethers.parseUnits(price.toString(), 18), ethers.parseUnits(supply.toString(), 18), ethers.parseUnits(minInvestment.toString(), 18), ethers.parseUnits(maxInvestment.toString(), 18), allowRejects);
         const receipt = await tx.wait();
 
         res.json({ success: true, txHash: receipt.hash, action: "Financiación Iniciada" });
     } catch (error) {
-        res.status(500).json({ error: error.shortMessage || error.message });
+        res.status(500).json({ error: String(error.shortMessage || error.message) });
     }
 };
 

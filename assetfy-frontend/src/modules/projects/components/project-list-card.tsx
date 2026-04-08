@@ -39,6 +39,7 @@ import { projectRegionMap } from "../utils/project-region";
 import { formatCurrency, formatPercentage } from "@/utils/format-number";
 import { startFinancing } from "@/services/contracts.service";
 import { supabase } from "@/services/supabase.service";
+import { useAuth } from "@/context/auth-context";
 
 const ProjectListCard: React.FC<Project> = ({
     id,
@@ -49,18 +50,19 @@ const ProjectListCard: React.FC<Project> = ({
     type,
     profitability,
 }) => {
+    const { user } = useAuth();
     const IconType = projectTypeMap[type].icon;
 
-    const [price, setPrice] = useState(0);
+    const [amount, setAmount] = useState(0);
+    const [supply, setSupply] = useState(0);
     const [minInvestment, setMinInvestment] = useState(0);
     const [maxInvestment, setMaxInvestment] = useState(0);
     const [allowRejects] = useState(false);
 
     const handleStartFinancing = async () => {
-        const tokenAddress = (await supabase.from("assets").select("tokenAddress").eq("symbol", symbol).single()).data?.tokenAddress;
+        const tokenAddress = (await supabase.from("assets").select("address").eq("symbol", symbol).single()).data?.address;
         if (!tokenAddress) return alert("No se ha encontrado la dirección del token");
-        startFinancing(tokenAddress, price, 0, minInvestment, maxInvestment, allowRejects);
-        // startFinancing(tokenAddress, price, supply, minInvestment, maxInvestment, allowRejects);
+        startFinancing(user!.id, tokenAddress, parseInt((amount / supply).toFixed(2)), supply, parseInt((minInvestment / amount).toFixed(2)), parseInt((maxInvestment / amount).toFixed(2)), allowRejects);
     }
 
     return (
@@ -129,7 +131,7 @@ const ProjectListCard: React.FC<Project> = ({
                                         Reparto
                                     </DropdownMenuItem>
                                 )}
-                                
+
                                 {/* Financing */}
                                 <Dialog>
                                     <DialogTrigger asChild disabled={!["draft", "active", "financing"].includes(status)}>
@@ -152,14 +154,14 @@ const ProjectListCard: React.FC<Project> = ({
                                         <FieldGroup className="px-3">
                                             <Field>
                                                 <Label htmlFor="amount">Cantidad</Label>
-                                                <Input id="amount" name="amount" placeholder="0" />
+                                                <Input id="amount" name="amount" placeholder="0" value={amount} onChange={(e) => setAmount(Number(e.target.value))} />
                                             </Field>
                                             <Field>
-                                                <Label htmlFor="tokenPrice">Precio del token</Label>
-                                                <Input id="tokenPrice" name="tokenPrice" placeholder="0" value={price} onChange={(e) => setPrice(Number(e.target.value))} />
+                                                <Label htmlFor="tokenPrice">Nº de tokens</Label>
+                                                <Input id="tokenPrice" name="tokenPrice" placeholder="0" value={supply} onChange={(e) => setSupply(Number(e.target.value))} />
                                                 <div className="flex justify-between items-center">
-                                                    <p className="text-xs text-neutral-500">Nº de tokens</p>
-                                                    <p className="text-xs">0</p>
+                                                    <p className="text-xs text-neutral-500">Precio del token</p>
+                                                    <p className="text-xs">{amount > 0 && supply > 0 ? formatCurrency(amount / supply) : formatCurrency(0)}</p>
                                                 </div>
                                             </Field>
                                             <Field>
@@ -246,7 +248,7 @@ const ProjectListCard: React.FC<Project> = ({
                                                 Cerrar
                                             </DialogTitle>
                                             <DialogDescription>
-                                                ¡Enhorabuena, proyecto completado!<br/>
+                                                ¡Enhorabuena, proyecto completado!<br />
                                                 Al cerrar el proyecto comunicarás a tus inversores la finalización del mismo.
                                             </DialogDescription>
                                         </DialogHeader>
