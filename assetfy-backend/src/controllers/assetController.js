@@ -68,12 +68,13 @@ export const registerAsset = async (req, res) => {
             .insert([{
                 type: assetData.type,
                 region: assetData.region,
-                status: "pending",
+                status: "draft",
                 description: assetData.description,
-                yield: assetData.yield,
+                profitability: assetData.profitability,
                 name: assetData.name,
                 symbol: assetData.symbol,
-                address: newTokenAddress
+                address: newTokenAddress,
+                company_id: companyID,
             }])
             .select();
 
