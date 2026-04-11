@@ -54,15 +54,15 @@ const ProjectListCard: React.FC<Project> = ({
     const IconType = projectTypeMap[type].icon;
 
     const [amount, setAmount] = useState(0);
-    const [supply, setSupply] = useState(0);
+    const [price, setPrice] = useState(0);
     const [minInvestment, setMinInvestment] = useState(0);
     const [maxInvestment, setMaxInvestment] = useState(0);
     const [allowRejects] = useState(false);
 
     const handleStartFinancing = async () => {
-        const tokenAddress = (await supabase.from("assets").select("address").eq("symbol", symbol).single()).data?.address;
+        const tokenAddress = (await supabase.from("assets").select("address").eq("id", id).single()).data?.address;
         if (!tokenAddress) return alert("No se ha encontrado la dirección del token");
-        startFinancing(user!.id, tokenAddress, parseInt((amount / supply).toFixed(2)), supply, parseInt((minInvestment / amount).toFixed(2)), parseInt((maxInvestment / amount).toFixed(2)), allowRejects);
+        startFinancing(user!.id, tokenAddress, parseInt((amount).toFixed(2)), parseInt((price).toFixed(2)), parseInt((amount / price).toFixed(0)), parseInt((minInvestment / price).toFixed(0)), parseInt((maxInvestment / price).toFixed(0)), allowRejects);
     }
 
     return (
@@ -157,11 +157,11 @@ const ProjectListCard: React.FC<Project> = ({
                                                 <Input id="amount" name="amount" placeholder="0" value={amount} onChange={(e) => setAmount(Number(e.target.value))} />
                                             </Field>
                                             <Field>
-                                                <Label htmlFor="tokenPrice">Nº de tokens</Label>
-                                                <Input id="tokenPrice" name="tokenPrice" placeholder="0" value={supply} onChange={(e) => setSupply(Number(e.target.value))} />
+                                                <Label htmlFor="tokenPrice">Precio del token</Label>
+                                                <Input id="tokenPrice" name="tokenPrice" placeholder="0" value={price} onChange={(e) => setPrice(Number(e.target.value))} />
                                                 <div className="flex justify-between items-center">
-                                                    <p className="text-xs text-neutral-500">Precio del token</p>
-                                                    <p className="text-xs">{amount > 0 && supply > 0 ? formatCurrency(amount / supply) : formatCurrency(0)}</p>
+                                                    <p className="text-xs text-neutral-500">Nº de tokens</p>
+                                                    <p className="text-xs">{amount > 0 && price > 0 ? (amount / price).toFixed(0) : 0}</p>
                                                 </div>
                                             </Field>
                                             <Field>
