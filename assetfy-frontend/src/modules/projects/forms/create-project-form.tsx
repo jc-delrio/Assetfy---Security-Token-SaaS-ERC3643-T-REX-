@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { useNavigate } from 'react-router-dom';
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import {
@@ -16,7 +17,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select"
-import { Textarea } from "@/components/ui/textarea"
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
 import { supabase } from "@/services/supabase.service";
 import { registerAsset } from "@/services/contracts.service";
 
@@ -44,6 +46,7 @@ export function CreateProjectForm({
         profitability: ""
     });
 
+    const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
 
     const handleCreateProject = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -66,9 +69,14 @@ export function CreateProjectForm({
             profitability: projectData.profitability
         };
 
-        await registerAsset(companyID, assetData);
-
+        const { result } = await registerAsset(companyID, assetData);
         setLoading(false);
+        if (!result) {
+            toast.error("Error al crear el proyecto");
+        } else {
+            toast.success("Proyecto creado con éxito");
+            navigate("/projects");
+        }
     };
 
     return (
@@ -122,7 +130,7 @@ export function CreateProjectForm({
 
                 <Field className="col-span-12">
                     <FieldLabel htmlFor="projectDescription">Descripción</FieldLabel>
-                    <Textarea 
+                    <Textarea
                         id="projectDescription"
                         value={projectData.projectDescription}
                         onChange={(e) => setProjectData({ ...projectData, projectDescription: e.target.value })}
@@ -154,16 +162,16 @@ export function CreateProjectForm({
                 </Field>
 
                 <div className="col-span-12 flex justify-end">
-                <Button type="submit" className="w-max flex items-center gap-2">
-                    {loading ? (
-                        <>
-                        <Loader2 className="animate-spin" />
-                        <span>Creando proyecto</span>
-                        </>
-                    ) : (
-                        "Crear proyecto"
-                    )}
-                </Button>
+                    <Button type="submit" className="w-max flex items-center gap-2">
+                        {loading ? (
+                            <>
+                                <Loader2 className="animate-spin" />
+                                <span>Creando proyecto</span>
+                            </>
+                        ) : (
+                            "Crear proyecto"
+                        )}
+                    </Button>
                 </div>
             </FieldGroup>
         </form>
