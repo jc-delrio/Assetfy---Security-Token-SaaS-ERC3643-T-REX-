@@ -23,7 +23,7 @@ export const startFinancing = async (req, res) => {
 
         if (assetError) throw assetError;
 
-        // Guardar en Supabase
+        // Guardar Financiación en Supabase
         const { error: financingError } = await supabase
             .from('financing')
             .insert([
@@ -39,6 +39,14 @@ export const startFinancing = async (req, res) => {
                 },
             ])
             .select();
+
+        // Actualizar estado del proyecto
+        const { error: projectError } = await supabase
+            .from('assets')
+            .update({ status: "financing" })
+            .eq('id', asset.id);
+
+        if (projectError) throw projectError;
 
         if (financingError) throw financingError;
 

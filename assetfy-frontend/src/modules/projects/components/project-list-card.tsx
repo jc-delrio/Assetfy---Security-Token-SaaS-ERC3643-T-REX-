@@ -38,8 +38,9 @@ import { projectTypeMap } from "../utils/project-type";
 import { projectRegionMap } from "../utils/project-region";
 import { formatCurrency, formatPercentage } from "@/utils/format-number";
 import { startFinancing } from "@/services/contracts.service";
-import { supabase } from "@/services/supabase.service";
+import { getTokenAddress } from "@/services/supabase.service";
 import { useAuth } from "@/context/auth-context";
+import { toast } from "sonner";
 
 const ProjectListCard: React.FC<Project> = ({
     id,
@@ -58,11 +59,20 @@ const ProjectListCard: React.FC<Project> = ({
     const [minInvestment, setMinInvestment] = useState(0);
     const [maxInvestment, setMaxInvestment] = useState(0);
     const [allowRejects] = useState(false);
+    const [isFinancingOpen, setIsFinancingOpen] = useState(false);
 
     const handleStartFinancing = async () => {
-        const tokenAddress = (await supabase.from("assets").select("address").eq("id", id).single()).data?.address;
-        if (!tokenAddress) return alert("No se ha encontrado la dirección del token");
-        startFinancing(user!.id, tokenAddress, parseInt((amount).toFixed(2)), parseInt((price).toFixed(2)), parseInt((amount / price).toFixed(0)), parseInt((minInvestment / price).toFixed(0)), parseInt((maxInvestment / price).toFixed(0)), allowRejects);
+        const tokenAddress = await getTokenAddress(id);
+        if (!tokenAddress) return console.log("No se ha encontrado la dirección del token");
+
+        const { result } = await startFinancing(user!.id, tokenAddress, parseInt((amount).toFixed(2)), parseInt((price).toFixed(2)), parseInt((amount / price).toFixed(0)), parseInt((minInvestment / price).toFixed(0)), parseInt((maxInvestment / price).toFixed(0)), allowRejects);
+
+        if (result) {
+            toast.success("Financiación iniciada correctamente");
+            setIsFinancingOpen(false);
+        } else {
+            toast.error("Error al iniciar la financiación");
+        }
     }
 
     return (
@@ -133,7 +143,7 @@ const ProjectListCard: React.FC<Project> = ({
                                 )}
 
                                 {/* Financing */}
-                                <Dialog>
+                                <Dialog open={isFinancingOpen} onOpenChange={setIsFinancingOpen}>
                                     <DialogTrigger asChild disabled={!["draft", "active", "financing"].includes(status)}>
                                         <DropdownMenuItem
                                             disabled={!["draft", "active", "financing"].includes(status)}
