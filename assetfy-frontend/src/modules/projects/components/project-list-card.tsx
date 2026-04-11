@@ -37,7 +37,7 @@ import { projectStatusMap } from "../utils/project-status";
 import { projectTypeMap } from "../utils/project-type";
 import { projectRegionMap } from "../utils/project-region";
 import { formatCurrency, formatPercentage } from "@/utils/format-number";
-import { startFinancing } from "@/services/contracts.service";
+import { startFinancing, completeFinancing, cancelFinancing, endFinancing, pauseFinancing, unpauseFinancing } from "@/services/contracts.service";
 import { getTokenAddress } from "@/services/supabase.service";
 import { useAuth } from "@/context/auth-context";
 import { toast } from "sonner";
@@ -59,7 +59,6 @@ const ProjectListCard: React.FC<Project> = ({
     const [minInvestment, setMinInvestment] = useState(0);
     const [maxInvestment, setMaxInvestment] = useState(0);
     const [allowRejects] = useState(false);
-    const [isFinancingOpen, setIsFinancingOpen] = useState(false);
 
     const handleStartFinancing = async () => {
         const tokenAddress = await getTokenAddress(id);
@@ -69,9 +68,73 @@ const ProjectListCard: React.FC<Project> = ({
 
         if (result) {
             toast.success("Financiación iniciada correctamente");
-            setIsFinancingOpen(false);
         } else {
             toast.error("Error al iniciar la financiación");
+        }
+    }
+
+    const handleCompleteFinancing = async () => {
+        const tokenAddress = await getTokenAddress(id);
+        if (!tokenAddress) return console.log("No se ha encontrado la dirección del token");
+
+        const { result } = await completeFinancing(user!.id, tokenAddress);
+
+        if (result) {
+            toast.success("Financiación completada correctamente");
+        } else {
+            toast.error("Error al completar la financiación");
+        }
+    }
+
+    const handleCancelFinancing = async () => {
+        const tokenAddress = await getTokenAddress(id);
+        if (!tokenAddress) return console.log("No se ha encontrado la dirección del token");
+
+        const { result } = await cancelFinancing(user!.id, tokenAddress);
+
+        if (result) {
+            toast.success("Financiación cancelada correctamente");
+        } else {
+            toast.error("Error al cancelar la financiación");
+        }
+    }
+
+    const handleEndFinancing = async () => {
+        const tokenAddress = await getTokenAddress(id);
+        if (!tokenAddress) return console.log("No se ha encontrado la dirección del token");
+
+        const { result } = await endFinancing(user!.id, tokenAddress);
+
+        if (result) {
+            toast.success("Financiación finalizada correctamente");
+        } else {
+            toast.error("Error al finalizar la financiación");
+        }
+    }
+
+    const handlePauseFinancing = async () => {
+        const tokenAddress = await getTokenAddress(id);
+        if (!tokenAddress) return console.log("No se ha encontrado la dirección del token");
+
+        const { result } = await pauseFinancing(user!.id, tokenAddress);
+
+        if (result) {
+            toast.success("Financiación pausada correctamente");
+        } else {
+            toast.error("Error al pausar la financiación");
+        }
+    }
+
+    const handleUnpauseFinancing = async () => {
+        const tokenAddress = await getTokenAddress(id);
+        if (!tokenAddress) return console.log("No se ha encontrado la dirección del token");
+
+        const { result } = await unpauseFinancing(user!.id, tokenAddress);
+
+        if (result) {
+            toast.success("Financiación reanudada correctamente");
+        } else {
+            toast.error("Error al reanudar la financiación");
         }
     }
 
@@ -143,7 +206,7 @@ const ProjectListCard: React.FC<Project> = ({
                                 )}
 
                                 {/* Financing */}
-                                <Dialog open={isFinancingOpen} onOpenChange={setIsFinancingOpen}>
+                                <Dialog>
                                     <DialogTrigger asChild disabled={!["draft", "active", "financing"].includes(status)}>
                                         <DropdownMenuItem
                                             disabled={!["draft", "active", "financing"].includes(status)}
@@ -233,8 +296,8 @@ const ProjectListCard: React.FC<Project> = ({
                                                 <Button variant={"outline"}>Cancelar</Button>
                                             </DialogClose>
                                             {status === "paused" ?
-                                                <Button>Sí, reanudar</Button> :
-                                                <Button>Sí, pausar</Button>
+                                                <Button onClick={handleUnpauseFinancing}>Sí, reanudar</Button> :
+                                                <Button onClick={handlePauseFinancing}>Sí, pausar</Button>
                                             }
                                         </DialogFooter>
                                     </DialogContent>
@@ -266,7 +329,7 @@ const ProjectListCard: React.FC<Project> = ({
                                             <DialogClose asChild>
                                                 <Button variant={"outline"}>Cancelar</Button>
                                             </DialogClose>
-                                            <Button>Sí, cerrar</Button>
+                                            <Button onClick={handleEndFinancing}>Sí, cerrar</Button>
                                         </DialogFooter>
                                     </DialogContent>
                                 </Dialog>
@@ -297,7 +360,7 @@ const ProjectListCard: React.FC<Project> = ({
                                             <DialogClose asChild>
                                                 <Button variant={"outline"}>Cancelar</Button>
                                             </DialogClose>
-                                            <Button variant="destructive">Sí, cancelar</Button>
+                                            <Button variant="destructive" onClick={handleCancelFinancing}>Sí, cancelar</Button>
                                         </DialogFooter>
                                     </DialogContent>
                                 </Dialog>
