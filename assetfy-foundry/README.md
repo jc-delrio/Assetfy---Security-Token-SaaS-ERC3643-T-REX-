@@ -41,3 +41,8 @@ $ forge script script/deployTREXFactory.s.sol:DeployTREXFactory --rpc-url http:/
 ```shell
 $ cast run <txHash> --rpc-url http://127.0.0.1:8545
 ```
+
+7. (OPCIONAL) Comprobación de assets:
+```shell
+$ ./script/check_assets.sh <stoAddress> <tokenAddress>
+```
