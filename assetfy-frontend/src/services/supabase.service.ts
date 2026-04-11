@@ -1,10 +1,11 @@
 import { createClient } from '@supabase/supabase-js'
+import type { Project } from "@/modules/projects/types/project";
+import type { Financing } from "@/modules/projects/types/financing";
 
 const supabaseUrl = 'https://ywsdzpovjdnvbgysbmuq.supabase.co'
 const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl3c2R6cG92amRudmJneXNibXVxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQyNTk1ODksImV4cCI6MjA4OTgzNTU4OX0.PPDRDDniKICCeJAha_bzZbmNhPzsOy9n_7cVBOALl0I'
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey)
-import type { Project } from "@/modules/projects/types/project";
 
 export const signUpUser = async (email: string, password: string, role: string) => {
     try {
@@ -47,6 +48,17 @@ export const signOut = async () => {
     }
 }
 
+export const getTokenAddress = async (id: string): Promise<string> => {
+    const { data, error } = await supabase
+        .from("assets")
+        .select("address")
+        .eq("id", id)
+        .single();
+
+    if (error) throw new Error(error.message);
+    return data.address;
+}
+
 export const getProjects = async (): Promise<Project[]> => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error("No hay usuario autenticado");
@@ -58,4 +70,15 @@ export const getProjects = async (): Promise<Project[]> => {
 
     if (error) throw new Error(error.message);
     return data as Project[];
+};
+
+export const getFinancing = async (id: string): Promise<Financing> => {
+    const { data, error } = await supabase
+        .from("financing")
+        .select("*")
+        .eq("asset_id", id)
+        .single();
+
+    if (error) throw new Error(error.message);
+    return data as Financing;
 };

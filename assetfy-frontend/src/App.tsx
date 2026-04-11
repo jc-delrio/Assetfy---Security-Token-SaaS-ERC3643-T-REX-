@@ -3,7 +3,9 @@ import IndexPage from './modules/projects/pages/IndexPage.tsx'
 
 function App() {
     return (
-        <IndexPage></IndexPage>
+        <>
+            <IndexPage></IndexPage>
+        </>
     )
 }
 

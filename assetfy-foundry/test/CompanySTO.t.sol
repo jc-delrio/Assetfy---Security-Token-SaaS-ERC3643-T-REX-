@@ -60,13 +60,15 @@ contract CompanyStoTest is Test {
     function test_startFinancing() public {
 
         //---------------- Comprobaciones iniciales ----------------
-        (uint256 price, uint256 supply, uint256 available, uint256 funds, CompanySTO.Status status, bool allowRejects) = stoC1.assets(address(c1token1));
+        (uint256 price, uint256 supply, uint256 available, uint256 funds, CompanySTO.Status status, uint256 minInvestment, uint256 maxInvestment, bool allowRejects) = stoC1.assets(address(c1token1));
 
         assertEq(price, 0);
         assertEq(supply, 0);
         assertEq(available, 0);
         assertEq(funds, 0);
         assertEq(uint(status), uint(CompanySTO.Status.PENDING));
+        assertEq(minInvestment, 0);
+        assertEq(maxInvestment, 0);
         assertEq(allowRejects, false);
         //---------------------------------------------------------
 
@@ -74,22 +76,24 @@ contract CompanyStoTest is Test {
 
         // Si el precio es 0, debería revertir con error personalizado ErrorPriceZero:
         vm.expectRevert(abi.encodeWithSelector(CompanySTO.ErrorPriceZero.selector));
-        stoC1.startFinancing(address(c1token1), 0, 50, true);
+        stoC1.startFinancing(address(c1token1), 0, 50, 1, 50, true);
 
         // Si la cantidad a suministrar es 0, debería revertir con error personalizado ErrorSupplyZero:
         vm.expectRevert(abi.encodeWithSelector(CompanySTO.ErrorSupplyZero.selector));
-        stoC1.startFinancing(address(c1token1), 1000, 0, true);
+        stoC1.startFinancing(address(c1token1), 1000, 0, 1, 50, true);
 
-        stoC1.startFinancing(address(c1token1), 1000, 50, true);
+        stoC1.startFinancing(address(c1token1), 1000, 50, 1, 50, true);
 
         //---------------- Comprobaciones finales ----------------
-        (price, supply, available, funds, status, allowRejects) = stoC1.assets(address(c1token1));
+        (price, supply, available, funds, status, minInvestment, maxInvestment, allowRejects) = stoC1.assets(address(c1token1));
 
         assertEq(price, 1000);
         assertEq(supply, 50);
         assertEq(available, 50);
         assertEq(funds, 0);
         assertEq(uint(status), uint(CompanySTO.Status.FINANCING));
+        assertEq(minInvestment, 1);
+        assertEq(maxInvestment, 50);
         assertEq(allowRejects, true);
         //---------------------------------------------------------
 
@@ -98,7 +102,7 @@ contract CompanyStoTest is Test {
 
     function test_invest() public {
         vm.startPrank(company1);
-        stoC1.startFinancing(address(c1token1), 1000, 50, true);
+        stoC1.startFinancing(address(c1token1), 1000, 50,1,50, true);
         vm.stopPrank();
 
         vm.startPrank(investor1);
@@ -114,7 +118,7 @@ contract CompanyStoTest is Test {
         stoC1.invest(address(c1token1), 1);
 
         //---------------- Comprobaciones ASSET ----------------
-        (uint256 price, uint256 supply, uint256 available, uint256 funds, CompanySTO.Status status, bool allowRejects) = stoC1.assets(address(c1token1));
+        (uint256 price, uint256 supply, uint256 available, uint256 funds, CompanySTO.Status status,,, bool allowRejects) = stoC1.assets(address(c1token1));
         assertEq(uint(status), uint(CompanySTO.Status.FINANCING));
         assertEq(price, 1000);
         assertEq(supply, 50);
@@ -138,7 +142,7 @@ contract CompanyStoTest is Test {
 
     function test_cancelFinancing() public {
         vm.startPrank(company1);
-        stoC1.startFinancing(address(c1token1), 1000, 50, true);
+        stoC1.startFinancing(address(c1token1), 1000, 50, 1, 50, true);
         vm.stopPrank();
 
         vm.startPrank(investor1);
@@ -152,7 +156,7 @@ contract CompanyStoTest is Test {
         vm.stopPrank();
 
         //---------------- Comprobaciones ASSET ----------------
-        (uint256 price, uint256 supply, uint256 available, uint256 funds, CompanySTO.Status status, bool allowRejects) = stoC1.assets(address(c1token1));
+        (uint256 price, uint256 supply, uint256 available, uint256 funds, CompanySTO.Status status,,, bool allowRejects) = stoC1.assets(address(c1token1));
         assertEq(uint(status), uint(CompanySTO.Status.CANCELLED));
         assertEq(price, 1000);
         assertEq(supply, 50);
@@ -174,7 +178,7 @@ contract CompanyStoTest is Test {
 
     function test_completeFinancing() public {
         vm.startPrank(company1);
-        stoC1.startFinancing(address(c1token1), 1000, 50, true);
+        stoC1.startFinancing(address(c1token1), 1000, 50, 1, 50, true);
         vm.stopPrank();
 
         vm.startPrank(investor1);
@@ -188,7 +192,7 @@ contract CompanyStoTest is Test {
         vm.stopPrank();
 
         //---------------- Comprobaciones ASSET ----------------
-        (uint256 price, uint256 supply, uint256 available, uint256 funds, CompanySTO.Status status, bool allowRejects) = stoC1.assets(address(c1token1));
+        (uint256 price, uint256 supply, uint256 available, uint256 funds, CompanySTO.Status status,,, bool allowRejects) = stoC1.assets(address(c1token1));
         assertEq(uint(status), uint(CompanySTO.Status.COMPLETED));
         assertEq(price, 1000);
         assertEq(supply, 50);
@@ -213,7 +217,7 @@ contract CompanyStoTest is Test {
 
     function test_fullCompleteFinancing() public {
         vm.startPrank(company1);
-        stoC1.startFinancing(address(c1token1), 1000, 10, true);
+        stoC1.startFinancing(address(c1token1), 1000, 10, 1, 10, true);
         vm.stopPrank();
 
         vm.startPrank(investor1);
@@ -223,7 +227,7 @@ contract CompanyStoTest is Test {
         vm.stopPrank();
 
         //---------------- Comprobaciones ASSET ----------------
-        (uint256 price, uint256 supply, uint256 available, uint256 funds, CompanySTO.Status status, bool allowRejects) = stoC1.assets(address(c1token1));
+        (uint256 price, uint256 supply, uint256 available, uint256 funds, CompanySTO.Status status,,, bool allowRejects) = stoC1.assets(address(c1token1));
         assertEq(uint(status), uint(CompanySTO.Status.COMPLETED));
         assertEq(price, 1000);
         assertEq(supply, 10);
@@ -256,9 +260,9 @@ contract CompanyStoTest is Test {
         ));
         stoC1.pauseFinancing(address(c1token1));
 
-        stoC1.startFinancing(address(c1token1), 1000, 50, true);
+        stoC1.startFinancing(address(c1token1), 1000, 50, 1, 50, true);
         //---------------- Comprobaciones FINANCING ----------------
-        (,,,,CompanySTO.Status status,) = stoC1.assets(address(c1token1));
+        (,,,,CompanySTO.Status status,,,) = stoC1.assets(address(c1token1));
 
         assertEq(uint(status), uint(CompanySTO.Status.FINANCING));
         //---------------------------------------------------------
@@ -266,7 +270,7 @@ contract CompanyStoTest is Test {
         stoC1.pauseFinancing(address(c1token1));
     
         //---------------- Comprobaciones PAUSED ----------------
-        (,,,,status,) = stoC1.assets(address(c1token1));
+        (,,,,status,,,) = stoC1.assets(address(c1token1));
 
         assertEq(uint(status), uint(CompanySTO.Status.PAUSED));
         //---------------------------------------------------------
@@ -276,7 +280,7 @@ contract CompanyStoTest is Test {
 
     function test_rejectInvestment() public {
         vm.startPrank(company1);
-        stoC1.startFinancing(address(c1token1), 1000, 50, true);
+        stoC1.startFinancing(address(c1token1), 1000, 50, 1, 50, true);
         vm.stopPrank();
 
         vm.startPrank(investor1);
@@ -294,7 +298,7 @@ contract CompanyStoTest is Test {
         vm.stopPrank();
 
         //---------------- Comprobaciones ASSET ----------------
-        (uint256 price, uint256 supply, uint256 available, uint256 funds, CompanySTO.Status status, bool allowRejects) = stoC1.assets(address(c1token1));
+        (uint256 price, uint256 supply, uint256 available, uint256 funds, CompanySTO.Status status,,, bool allowRejects) = stoC1.assets(address(c1token1));
         assertEq(uint(status), uint(CompanySTO.Status.PAUSED));
         assertEq(price, 1000);
         assertEq(supply, 50);
@@ -318,16 +322,16 @@ contract CompanyStoTest is Test {
     function test_unpauseFinancing() public {
         vm.startPrank(company1);
 
-        stoC1.startFinancing(address(c1token1), 1000, 50, true);
+        stoC1.startFinancing(address(c1token1), 1000, 50, 1, 50, true);
         stoC1.pauseFinancing(address(c1token1));
         //---------------- Comprobaciones PAUSED ----------------
-        (,,,,CompanySTO.Status status,) = stoC1.assets(address(c1token1));
+        (,,,,CompanySTO.Status status,,,) = stoC1.assets(address(c1token1));
         assertEq(uint(status), uint(CompanySTO.Status.PAUSED));
         //---------------------------------------------------------
 
         stoC1.unpauseFinancing(address(c1token1));
         //---------------- Comprobaciones FINANCING ----------------
-        (,,,,status,) = stoC1.assets(address(c1token1));
+        (,,,,status,,,) = stoC1.assets(address(c1token1));
         assertEq(uint(status), uint(CompanySTO.Status.FINANCING));
         //---------------------------------------------------------
 
@@ -336,7 +340,7 @@ contract CompanyStoTest is Test {
 
     function test_invest_RejectsDisabled() public {
         vm.startPrank(company1);
-        stoC1.startFinancing(address(c1token1), 1000, 50, false); // false = No permite rechazos
+        stoC1.startFinancing(address(c1token1), 1000, 50, 1, 50, false); // false = No permite rechazos
         vm.stopPrank();
 
         vm.startPrank(investor1);
@@ -351,7 +355,7 @@ contract CompanyStoTest is Test {
 
     function test_financing_completed_and_start_again() public {
         vm.startPrank(company1);
-        stoC1.startFinancing(address(c1token1), 1000, 50, true);
+        stoC1.startFinancing(address(c1token1), 1000, 50, 1, 50, true);
         vm.stopPrank();
 
         vm.startPrank(investor1);
@@ -365,16 +369,16 @@ contract CompanyStoTest is Test {
         vm.stopPrank();
 
         vm.startPrank(company1);
-        stoC1.startFinancing(address(c1token1), 1200, 50, false);
+        stoC1.startFinancing(address(c1token1), 1200, 50, 1, 50, false);
         vm.stopPrank();
 
         //---------------- Comprobaciones FINANCING ----------------
-        (,,,,CompanySTO.Status status,) = stoC1.assets(address(c1token1));
+        (,,,,CompanySTO.Status status,,,) = stoC1.assets(address(c1token1));
         assertEq(uint(status), uint(CompanySTO.Status.FINANCING));
         //---------------------------------------------------------
 
         // Comprobaciones INVESTMENT
-        (uint256 price, uint256 supply, uint256 available, uint256 funds,, bool allowRejects) = stoC1.assets(address(c1token1));
+        (uint256 price, uint256 supply, uint256 available, uint256 funds,,,,bool allowRejects) = stoC1.assets(address(c1token1));
         assertEq(price, 1200, "Precio incorrecto");
         assertEq(supply, 100, "Supply incorrecto");
         assertEq(available, 50, "Available incorrecto");
@@ -403,7 +407,7 @@ contract CompanyStoTest is Test {
         supply = bound(supply, 1, type(uint128).max);
 
         vm.startPrank(company1);
-        stoC1.startFinancing(address(c1token1), price, supply, true);
+        stoC1.startFinancing(address(c1token1), price, supply, 1, supply, true);
         vm.stopPrank();
 
         (
@@ -411,7 +415,7 @@ contract CompanyStoTest is Test {
             uint256 savedSupply, 
             uint256 available, 
             uint256 funds, 
-            CompanySTO.Status status,
+            CompanySTO.Status status,,,
         ) = stoC1.assets(address(c1token1));
         
         assertEq(savedPrice, price, "Fallo en el guardado de precio");
@@ -426,7 +430,7 @@ contract CompanyStoTest is Test {
         uint256 totalTokens = 250;
         
         vm.startPrank(company1);
-        stoC1.startFinancing(address(c1token1), price, totalTokens, true);
+        stoC1.startFinancing(address(c1token1), price, totalTokens, 1, totalTokens, true);
         vm.stopPrank();
 
         amountToBuy = bound(amountToBuy, 1, totalTokens - 1); 
@@ -441,7 +445,7 @@ contract CompanyStoTest is Test {
         vm.stopPrank();
 
         // Comprobaciones matemáticas y de estado
-        (,, uint256 available, uint256 funds,,) = stoC1.assets(address(c1token1));
+        (,, uint256 available, uint256 funds,,,,) = stoC1.assets(address(c1token1));
 
         assertEq(available, totalTokens - amountToBuy, "El available no se resto bien");
         assertEq(funds, totalCost, "Los fondos no cuadran con el total gastado");
@@ -483,8 +487,8 @@ contract CompanyStoTest is Test {
         // ACCIÓN 1: Empezar dos financiaciones
         // =========================================================
         vm.startPrank(company1);
-        stoC1.startFinancing(address(c1token1), priceA, supplyA, true);
-        stoC1.startFinancing(address(c1token2), priceB, supplyB, true);
+        stoC1.startFinancing(address(c1token1), priceA, supplyA, 1, supplyA, true);
+        stoC1.startFinancing(address(c1token2), priceB, supplyB, 1, supplyB, true);
         vm.stopPrank();
 
         // =========================================================
@@ -508,8 +512,8 @@ contract CompanyStoTest is Test {
         uint256 avA; uint256 fundsA; CompanySTO.Status statA;
         uint256 avB; uint256 fundsB; CompanySTO.Status statB;
         
-        (,, avA, fundsA, statA,) = stoC1.assets(address(c1token1));
-        (,, avB, fundsB, statB,) = stoC1.assets(address(c1token2));
+        (,, avA, fundsA, statA,,,) = stoC1.assets(address(c1token1));
+        (,, avB, fundsB, statB,,,) = stoC1.assets(address(c1token2));
         
         assertEq(uint(statA), uint(CompanySTO.Status.FINANCING), "A no esta en FINANCING");
         assertEq(uint(statB), uint(CompanySTO.Status.FINANCING), "B no esta en FINANCING");
@@ -528,7 +532,7 @@ contract CompanyStoTest is Test {
         stoC1.rejectInvestment(address(c1token1)); // El Inversor 1 recupera su dinero
 
         // --- COMPROBACIÓN 2 ---
-        (,, avA, fundsA, statA,) = stoC1.assets(address(c1token1));
+        (,, avA, fundsA, statA,,,) = stoC1.assets(address(c1token1));
         assertEq(uint(statA), uint(CompanySTO.Status.PAUSED), "A no se pauso");
         assertEq(avA, supplyA - amount2A, "Available de A no recupero los tokens del Inversor 1");
         assertEq(fundsA, cost2A, "Fondos de A no restaron la devolucion del Inversor 1");
@@ -544,7 +548,7 @@ contract CompanyStoTest is Test {
         vm.stopPrank();
 
         // --- COMPROBACIÓN 3 ---
-        (,, avB, fundsB, statB,) = stoC1.assets(address(c1token2));
+        (,, avB, fundsB, statB,,,) = stoC1.assets(address(c1token2));
         assertEq(avB, supplyB - amount2B - amount1B, "Available de B no resto al Inversor 1");
         assertEq(fundsB, cost2B + cost1B, "Fondos de B no sumaron lo del Inversor 1");
 
@@ -557,8 +561,8 @@ contract CompanyStoTest is Test {
         vm.stopPrank();
 
         // --- COMPROBACIÓN 4 ---
-        (,, avA, fundsA, statA,) = stoC1.assets(address(c1token1));
-        (,, avB, fundsB, statB,) = stoC1.assets(address(c1token2));
+        (,, avA, fundsA, statA,,,) = stoC1.assets(address(c1token1));
+        (,, avB, fundsB, statB,,,) = stoC1.assets(address(c1token2));
         assertEq(uint(statA), uint(CompanySTO.Status.FINANCING), "A no se reanudo");
         assertEq(uint(statB), uint(CompanySTO.Status.COMPLETED), "B no se completo");
         assertEq(fundsB, 0, "Los fondos de B no se vaciaron tras completar");
@@ -574,7 +578,7 @@ contract CompanyStoTest is Test {
         vm.stopPrank();
 
         // --- COMPROBACIÓN 5 ---
-        (,, avA, fundsA, statA,) = stoC1.assets(address(c1token1));
+        (,, avA, fundsA, statA,,,) = stoC1.assets(address(c1token1));
         assertEq(avA, supplyA - amount2A - amount1AReinvest, "Available de A no bajo tras reinversion");
         assertEq(fundsA, cost2A + cost1AReinvest, "Fondos de A no subieron tras reinversion");
 
@@ -585,7 +589,7 @@ contract CompanyStoTest is Test {
         stoC1.completeFinancing(address(c1token1));
 
         // --- COMPROBACIÓN 6 (FINAL) ---
-        (,, avA, fundsA, statA,) = stoC1.assets(address(c1token1));
+        (,, avA, fundsA, statA,,,) = stoC1.assets(address(c1token1));
         assertEq(uint(statA), uint(CompanySTO.Status.COMPLETED), "A no finalizo");
         assertEq(fundsA, 0, "Los fondos de A no se enviaron al finalizar");
         assertEq(eurd.balanceOf(company1), cost2B + cost1B + cost2A + cost1AReinvest, "Empresa no tiene el total de A + B");
