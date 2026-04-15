@@ -47,20 +47,28 @@ function Button({
   variant = "default",
   size = "default",
   asChild = false,
+  focusColor,
   ...props
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
-    asChild?: boolean
+    asChild?: boolean;
+    focusColor?: string;
   }) {
   const Comp = asChild ? Slot.Root : "button"
 
   return (
     <Comp
-      data-slot="button"
-      data-variant={variant}
-      data-size={size}
-      className={cn(buttonVariants({ variant, size, className }))}
-      {...props}
+        data-slot="button"
+        data-variant={variant}
+        data-size={size}
+        className={cn(buttonVariants({ variant, size, className }))}
+        style={{
+          ...(focusColor && {
+              "--ring": focusColor,
+              background: variant === "default" || !variant ? focusColor : undefined,
+          })
+        } as React.CSSProperties}
+        {...props}
     />
   )
 }

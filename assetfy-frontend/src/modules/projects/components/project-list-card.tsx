@@ -31,7 +31,6 @@ import { Field, FieldGroup } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Link } from "react-router-dom";
-
 import type { Project } from "@/modules/projects/types/project";
 import { projectStatusMap } from "../utils/project-status";
 import { projectTypeMap } from "../utils/project-type";
