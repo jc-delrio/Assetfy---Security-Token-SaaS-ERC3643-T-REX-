@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import type { Financing } from "@/modules/projects/types/financing";
 
 const supabaseUrl = 'https://ywsdzpovjdnvbgysbmuq.supabase.co'
 const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl3c2R6cG92amRudmJneXNibXVxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQyNTk1ODksImV4cCI6MjA4OTgzNTU4OX0.PPDRDDniKICCeJAha_bzZbmNhPzsOy9n_7cVBOALl0I'
@@ -46,6 +47,17 @@ export const signOut = async () => {
         console.error("Error al cerrar sesión:", error);
         throw error;
     }
+}
+
+export const getTokenAddress = async (id: string): Promise<string> => {
+    const { data, error } = await supabase
+        .from("assets")
+        .select("address")
+        .eq("id", id)
+        .single();
+
+    if (error) throw new Error(error.message);
+    return data.address;
 }
 
 export const getProjects = async (): Promise<Project[]> => {
@@ -105,3 +117,13 @@ export const getCompany = async (portal: string): Promise<Company> => {
         throw error;
     }
 }
+export const getFinancing = async (id: string): Promise<Financing> => {
+    const { data, error } = await supabase
+        .from("financing")
+        .select("*")
+        .eq("asset_id", id)
+        .single();
+
+    if (error) throw new Error(error.message);
+    return data as Financing;
+};

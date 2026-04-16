@@ -16,10 +16,11 @@ export const registerCompany = async (companyData: any) => {
         if (!dataCompany.success) throw new Error(dataCompany.error);
 
         console.log("Compañia registrada correctamente:", dataCompany);
+        return { result: dataCompany };
 
     } catch (fetchError: any) {
         console.error("Error al registrar la compañia en el backend:", fetchError);
-        alert("Error al registrar la compañia en el backend");
+        return { result: null };
     }
 }
 
@@ -41,20 +42,21 @@ export const registerAsset = async (companyID: string, assetData: any) => {
         if (!dataAsset.success) throw new Error(dataAsset.error);
 
         console.log("Asset registrado correctamente:", dataAsset);
+        return { result: dataAsset };
 
     } catch (fetchError: any) {
         console.error("Error al registrar el asset en el backend:", fetchError);
-        alert("Error al registrar el asset en el backend");
+        return { result: null };
     }
 }
 
 // *** STO Contract ***
-export const startFinancing = async (tokenAddress: string, price: number, supply: number, minInvestment: number, maxInvestment: number, allowRejects: boolean) => {
+export const startFinancing = async (companyId: string, tokenAddress: string, amount: number, price: number, supply: number, minInvestment: number, maxInvestment: number, allowRejects: boolean) => {
     try {
         const response = await fetch('http://localhost:3000/api/sto/start', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ tokenAddress, price, supply, minInvestment, maxInvestment, allowRejects })
+            body: JSON.stringify({ companyId, tokenAddress, amount, price, supply, minInvestment, maxInvestment, allowRejects })
         });
 
         if (!response.ok) {
@@ -66,9 +68,10 @@ export const startFinancing = async (tokenAddress: string, price: number, supply
         if (!data.success) throw new Error(data.error);
 
         console.log("Financiación iniciada correctamente:", data);
+        return { result: data };
     } catch (error) {
         console.error("Error al iniciar la financiación:", error);
-        alert("Error al iniciar la financiación");
+        return { result: null };
     }
 }
 
@@ -89,9 +92,10 @@ export const invest = async (tokenAddress: string, amount: number) => {
         if (!data.success) throw new Error(data.error);
 
         console.log("Inversión realizada correctamente:", data);
+        return { result: data };
     } catch (error) {
         console.error("Error al realizar la inversión:", error);
-        alert("Error al realizar la inversión");
+        return { result: null };
     }
 }
 

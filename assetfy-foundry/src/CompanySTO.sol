@@ -68,7 +68,7 @@ contract CompanySTO is AccessControl, Pausable, ReentrancyGuard {
 
     error ErrorStatusNotAllowed(Status currentStatus);
     error ErrorInvalidAmount(uint256 amount);
-    error ErrorAnyTokenInvested();
+    error ErrorNoTokensInvested();
     error ErrorNotInvestor(address token, address claimant);
     error ErrorNotEnoughAvailable(uint256 available, uint256 requested);
     error ErrorNotEnoughBalance(uint256 balance, uint256 requested);
@@ -210,7 +210,7 @@ function _mintTokensToInvestors(address token, uint256 rest) internal {
     */
     function completeFinancing(address token) external onlyRole(COMPANY) whenNotPaused { 
         Asset storage asset = assets[token];
-        if (asset.supply == asset.available) revert ErrorAnyTokenInvested();
+        if (asset.supply == asset.available) revert ErrorNoTokensInvested();
         if(Status.FINANCING != asset.status) revert ErrorStatusNotAllowed(asset.status); // Status Permitido: FINANCING
 
         asset.status = Status.COMPLETED;

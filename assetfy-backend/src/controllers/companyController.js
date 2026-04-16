@@ -16,8 +16,9 @@ export const registerCompany = async (req, res) => {
         const { companyData } = req.body;
         console.log(`\n --- REGISTRANDO EMPRESA: ${companyData.company} ---`);
 
-        // 1. Crear Wallet ZeroDev (EOA subyacente simulado para Anvil)
-        const eoaPrivateKey = generatePrivateKey();
+        // TODO: 1. Crear Wallet ZeroDev
+        // (EOA simulado para Anvil)
+        const eoaPrivateKey = "0x2a871d0798f97d79848a013d4936a73bf4cc922c825d33c1cf7073dff6d409c6";
         const account = privateKeyToAccount(eoaPrivateKey);
         const companyWalletAddress = account.address;
 
