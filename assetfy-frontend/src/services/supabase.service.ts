@@ -7,6 +7,7 @@ const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYm
 export const supabase = createClient(supabaseUrl, supabaseAnonKey)
 import type { Project } from "@/modules/projects/types/project";
 import type { Company } from '@/modules/market/types/company';
+import type { Investor } from '@/modules/investors/types/investor';
 
 export const signUpUser = async (email: string, password: string, role: string) => {
     try {
@@ -126,4 +127,18 @@ export const getFinancing = async (id: string): Promise<Financing> => {
 
     if (error) throw new Error(error.message);
     return data as Financing;
+};
+
+export const getInvestors = async (): Promise<Investor[]> => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error("No hay usuario autenticado");
+
+    const { data, error } = await supabase
+        .from("investors")
+        .select("*")
+        .eq("company_id", user.id);
+
+    if (error) throw new Error(error.message);
+
+    return data as Investor[];
 };
