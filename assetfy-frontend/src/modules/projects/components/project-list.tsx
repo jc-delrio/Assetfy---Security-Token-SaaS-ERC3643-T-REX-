@@ -21,7 +21,7 @@ type ProjectListProps = {
 };
 
 export default function ProjectList({ projects, loading }: ProjectListProps) {
-    const { role } = useAuth();
+    const { role, company } = useAuth();
 
     const [statusFilter, setStatusFilter] = useState("all");
     const [typeFilter, setTypeFilter] = useState("all");
@@ -89,7 +89,9 @@ export default function ProjectList({ projects, loading }: ProjectListProps) {
                 
                 {role === 'company' && (
                     <Link to="/projects/create">
-                        <Button>
+                        <Button
+                            focusColor={company?.color}
+                        >
                             <Plus strokeWidth={2.5} />
                             Nuevo proyecto
                         </Button>

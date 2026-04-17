@@ -8,6 +8,7 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey)
 import type { Project } from "@/modules/projects/types/project";
 import type { Company } from '@/modules/market/types/company';
 import type { Investor } from '@/modules/investors/types/investor';
+import type { Portal } from '@/modules/profile/types/portal';
 
 export const signUpUser = async (email: string, password: string, role: string) => {
     try {
@@ -142,4 +143,23 @@ export const getInvestors = async (): Promise<Investor[]> => {
     if (error) throw new Error(error.message);
 
     return data as Investor[];
+};
+
+export const updatePortal = async (portalData: Portal) => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error("No hay usuario autenticado");
+  
+    const { data, error } = await supabase
+      .from("companies")
+      .update({
+        portal: portalData.portal,
+        color: portalData.color,
+      })
+      .eq("id", user.id)
+      .select()
+      .single();
+  
+    if (error) throw new Error(error.message);
+  
+    return data;
 };

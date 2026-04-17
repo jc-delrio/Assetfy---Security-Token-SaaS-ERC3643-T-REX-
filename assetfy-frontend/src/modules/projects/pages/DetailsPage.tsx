@@ -7,7 +7,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "@/context/auth-context";
 
 export default function DetailsPage() {
-    const { role } = useAuth();
+    const { role, company } = useAuth();
 
     return (
         <DashboardLayout>
@@ -26,7 +26,7 @@ export default function DetailsPage() {
                     </div>
                     {role === "company" && (
                         <div className="flex gap-2">
-                            <Button>
+                            <Button focusColor={company?.color}>
                                 <Pencil />
                                 Editar
                             </Button>
@@ -38,7 +38,14 @@ export default function DetailsPage() {
                     <div className="md:col-span-6 col-span-12 flex flex-col gap-2">
                         <Card>
                             <CardHeader>
-                                <div className="relative w-full h-80 rounded bg-primary/50">
+                                <div
+                                    className="relative w-full h-80 rounded"
+                                    style={{
+                                        backgroundColor: company?.color
+                                        ? `${company.color}80`
+                                        : "hsl(var(--primary) / 0.5)",
+                                    }}
+                                >
                                     <div className="absolute top-2 left-2 px-4 py-2 rounded-md text-xs bg-blue-100/80 backdrop-blur-xl text-blue-600">
                                         <p>Activo</p>
                                     </div>
@@ -52,9 +59,6 @@ export default function DetailsPage() {
                         <Card>
                             <CardHeader>
                                 <div className="flex items-center gap-3">
-                                    <div>
-                                        <div className="w-10 h-10 rounded-full bg-primary/50"></div>
-                                    </div>
                                     <div className="flex flex-col">
                                         <p className="font-medium">Nombre del proyecto</p>
                                         <div className="flex items-center gap-2 text-neutral-500">

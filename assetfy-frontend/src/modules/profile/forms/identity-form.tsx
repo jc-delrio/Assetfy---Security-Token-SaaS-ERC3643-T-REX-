@@ -1,7 +1,10 @@
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { useAuth } from "@/context/auth-context";
 
 export default function IdentityForm() {
+    const { company } = useAuth();
+
     return (
         <form>
             <FieldGroup className="grid grid-cols-12 gap-6">
@@ -13,6 +16,7 @@ export default function IdentityForm() {
                         placeholder="700000000"
                         disabled
                         className="bg-background"
+                        focusColor={company?.color}
                     />
                 </Field>
 
@@ -24,6 +28,7 @@ export default function IdentityForm() {
                         placeholder="España"
                         disabled
                         className="bg-background"
+                        focusColor={company?.color}
                     />
                 </Field>
 
@@ -35,6 +40,7 @@ export default function IdentityForm() {
                         placeholder="Calle de prueba, 1"
                         disabled
                         className="bg-background"
+                        focusColor={company?.color}
                     />
                 </Field>
             </FieldGroup>

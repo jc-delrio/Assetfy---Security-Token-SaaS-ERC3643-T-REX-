@@ -6,6 +6,10 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 
+type InputProps = React.ComponentProps<"input"> & {
+  focusColor?: string;
+};
+
 function InputGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -114,8 +118,9 @@ function InputGroupText({ className, ...props }: React.ComponentProps<"span">) {
 
 function InputGroupInput({
   className,
+  focusColor,
   ...props
-}: React.ComponentProps<"input">) {
+}: InputProps) {
   return (
     <Input
       data-slot="input-group-control"
@@ -123,6 +128,9 @@ function InputGroupInput({
         "flex-1 rounded-none border-0 bg-transparent shadow-none ring-0 focus-visible:ring-0 disabled:bg-transparent aria-invalid:ring-0 dark:bg-transparent dark:disabled:bg-transparent",
         className
       )}
+      style={focusColor ? {
+          "--ring": focusColor,
+      } as React.CSSProperties : undefined}
       {...props}
     />
   )
