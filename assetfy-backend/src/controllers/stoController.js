@@ -1,17 +1,21 @@
 import { ethers } from "ethers";
 import { getCompanyStoContract } from '../services/blockchain.js';
-import { supabase } from '../config/supabase.js';
+import { supabase } from '../config/supabase.config.js';
 import { decodeContractError } from '../utils/customSTOErrors.js';
 
 export const startFinancing = async (req, res) => {
     try {
-        console.log("Iniciando financiación");
-        console.log(req.body);
-
         const { companyId, tokenAddress, amount, price, supply, minInvestment, maxInvestment, allowRejects } = req.body;
         const { stoContract } = await getCompanyStoContract(companyId);
 
-        const tx = await stoContract.startFinancing(tokenAddress.toLowerCase(), ethers.parseUnits(price.toString(), 18), ethers.parseUnits(supply.toString(), 18), ethers.parseUnits(minInvestment.toString(), 18), ethers.parseUnits(maxInvestment.toString(), 18), allowRejects);
+        const tx = await stoContract.startFinancing(
+            tokenAddress.toLowerCase(),
+            ethers.parseUnits(price.toString(), 18),
+            ethers.parseUnits(supply.toString(), 18),
+            ethers.parseUnits(minInvestment.toString(), 18),
+            ethers.parseUnits(maxInvestment.toString(), 18),
+            allowRejects
+        );
         const receipt = await tx.wait();
 
         // Obtener asset_id
@@ -66,7 +70,6 @@ export const pauseFinancing = async (req, res) => {
         const tx = await stoContract.pauseFinancing(tokenAddress);
         const receipt = await tx.wait();
 
-        // Actualizar estado del proyecto
         const { error: projectError } = await supabase
             .from('assets')
             .update({ status: "paused" })
@@ -88,7 +91,6 @@ export const unpauseFinancing = async (req, res) => {
         const tx = await stoContract.unpauseFinancing(tokenAddress);
         const receipt = await tx.wait();
 
-        // Actualizar estado del proyecto
         const { error: projectError } = await supabase
             .from('assets')
             .update({ status: "financing" })
@@ -110,7 +112,6 @@ export const completeFinancing = async (req, res) => {
         const tx = await stoContract.completeFinancing(tokenAddress);
         const receipt = await tx.wait();
 
-        // Actualizar estado del proyecto
         const { error: projectError } = await supabase
             .from('assets')
             .update({ status: "completed" })
@@ -132,7 +133,6 @@ export const cancelFinancing = async (req, res) => {
         const tx = await stoContract.cancelFinancing(tokenAddress);
         const receipt = await tx.wait();
 
-        // Actualizar estado del proyecto
         const { error: projectError } = await supabase
             .from('assets')
             .update({ status: "cancelled" })
@@ -154,7 +154,6 @@ export const endFinancing = async (req, res) => {
         const tx = await stoContract.endFinancing(tokenAddress);
         const receipt = await tx.wait();
 
-        // Actualizar estado del proyecto
         const { error: projectError } = await supabase
             .from('assets')
             .update({ status: "ended" })
@@ -188,8 +187,8 @@ export const invest = async (req, res) => {
         // Actualizar financiacion 
         const { error: financingError } = await supabase
             .from('financing')
-            .update({ available_supply: available_supply - amount })
-            .eq('asset_id', asset.id);
+            .update({ available_supply: financing.available_supply - amount })
+            .eq('id', financing.id);
 
         if (financingError) throw financingError;
 

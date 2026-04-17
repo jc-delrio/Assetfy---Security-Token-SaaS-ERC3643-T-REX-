@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity 0.8.17;
+pragma solidity ^0.8.17;
 
 import { Script } from "forge-std/Script.sol";
 import { console } from "forge-std/console.sol";
@@ -24,7 +24,7 @@ import {ImplementationAuthority as IdAuthority} from "@onchain-id/solidity/contr
 
 contract DeployTREXFactory is Script {
     function run() external {
-        uint256 deployerPrivateKey = 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80;
+        uint256 deployerPrivateKey = vm.envUint("PLATFORM_PK");
         address deployer = vm.addr(deployerPrivateKey);
 
         console.log("Desplegando infraestructura T-REX con:", deployer);

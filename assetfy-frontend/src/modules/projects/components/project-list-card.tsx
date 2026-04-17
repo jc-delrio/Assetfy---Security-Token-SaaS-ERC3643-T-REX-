@@ -59,8 +59,10 @@ const ProjectListCard: React.FC<Project> = ({
     const [minInvestment, setMinInvestment] = useState(0);
     const [maxInvestment, setMaxInvestment] = useState(0);
     const [allowRejects] = useState(false);
+    const [waiting, setWaiting] = useState(false);
 
     const handleStartFinancing = async () => {
+        setWaiting(true);
         const tokenAddress = await getTokenAddress(id);
         if (!tokenAddress) return console.log("No se ha encontrado la dirección del token");
 
@@ -71,9 +73,11 @@ const ProjectListCard: React.FC<Project> = ({
         } else {
             toast.error("Error al iniciar la financiación");
         }
+        setWaiting(false);
     }
 
     const handleCompleteFinancing = async () => {
+        setWaiting(true);
         const tokenAddress = await getTokenAddress(id);
         if (!tokenAddress) return console.log("No se ha encontrado la dirección del token");
 
@@ -84,9 +88,11 @@ const ProjectListCard: React.FC<Project> = ({
         } else {
             toast.error("Error al completar la financiación");
         }
+        setWaiting(false);
     }
 
     const handleCancelFinancing = async () => {
+        setWaiting(true);
         const tokenAddress = await getTokenAddress(id);
         if (!tokenAddress) return console.log("No se ha encontrado la dirección del token");
 
@@ -97,9 +103,11 @@ const ProjectListCard: React.FC<Project> = ({
         } else {
             toast.error("Error al cancelar la financiación");
         }
+        setWaiting(false);
     }
 
     const handleEndFinancing = async () => {
+        setWaiting(true);
         const tokenAddress = await getTokenAddress(id);
         if (!tokenAddress) return console.log("No se ha encontrado la dirección del token");
 
@@ -110,9 +118,11 @@ const ProjectListCard: React.FC<Project> = ({
         } else {
             toast.error("Error al finalizar la financiación");
         }
+        setWaiting(false);
     }
 
     const handlePauseFinancing = async () => {
+        setWaiting(true);
         const tokenAddress = await getTokenAddress(id);
         if (!tokenAddress) return console.log("No se ha encontrado la dirección del token");
 
@@ -123,9 +133,11 @@ const ProjectListCard: React.FC<Project> = ({
         } else {
             toast.error("Error al pausar la financiación");
         }
+        setWaiting(false);
     }
 
     const handleUnpauseFinancing = async () => {
+        setWaiting(true);
         const tokenAddress = await getTokenAddress(id);
         if (!tokenAddress) return console.log("No se ha encontrado la dirección del token");
 
@@ -136,6 +148,7 @@ const ProjectListCard: React.FC<Project> = ({
         } else {
             toast.error("Error al reanudar la financiación");
         }
+        setWaiting(false);
     }
 
     return (
@@ -250,7 +263,7 @@ const ProjectListCard: React.FC<Project> = ({
                                             <DialogClose asChild>
                                                 <Button variant={"outline"}>Cancelar</Button>
                                             </DialogClose>
-                                            <Button onClick={handleStartFinancing}>Abrir financiación</Button>
+                                            <Button onClick={handleStartFinancing} disabled={waiting}>Abrir financiación</Button>
                                         </DialogFooter>
                                     </DialogContent>
                                 </Dialog>
