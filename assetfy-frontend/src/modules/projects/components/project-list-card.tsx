@@ -262,7 +262,7 @@ const ProjectListCard: React.FC<Project> = ({
                                             <DialogClose asChild>
                                                 <Button variant={"outline"}>Cancelar</Button>
                                             </DialogClose>
-                                            <Button onClick={handleStartFinancing} focusColor={company?.color disabled={waiting}>Abrir financiación</Button>
+                                            <Button onClick={handleStartFinancing} focusColor={company?.color} disabled={waiting}>Abrir financiación</Button>
                                         </DialogFooter>
                                     </DialogContent>
                                 </Dialog>
