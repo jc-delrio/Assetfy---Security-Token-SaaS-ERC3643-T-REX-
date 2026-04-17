@@ -35,7 +35,7 @@ import type { Project } from "@/modules/projects/types/project";
 import { projectStatusMap } from "../utils/project-status";
 import { projectTypeMap } from "../utils/project-type";
 import { formatCurrency, formatPercentage } from "@/utils/format-number";
-import { startFinancing } from "@/services/contracts.service";
+import { startFinancing, completeFinancing, cancelFinancing, endFinancing, pauseFinancing, unpauseFinancing } from "@/services/contracts.service";
 import { getTokenAddress } from "@/services/supabase.service";
 import { useAuth } from "@/context/auth-context";
 import { toast } from "sonner";
@@ -58,9 +58,10 @@ const ProjectListCard: React.FC<Project> = ({
     const [minInvestment, setMinInvestment] = useState(0);
     const [maxInvestment, setMaxInvestment] = useState(0);
     const [allowRejects] = useState(false);
-    const [isFinancingOpen, setIsFinancingOpen] = useState(false);
+    const [waiting, setWaiting] = useState(false);
 
     const handleStartFinancing = async () => {
+        setWaiting(true);
         const tokenAddress = await getTokenAddress(id);
         if (!tokenAddress) return console.log("No se ha encontrado la dirección del token");
 
@@ -68,10 +69,85 @@ const ProjectListCard: React.FC<Project> = ({
 
         if (result) {
             toast.success("Financiación iniciada correctamente");
-            setIsFinancingOpen(false);
         } else {
             toast.error("Error al iniciar la financiación");
         }
+        setWaiting(false);
+    }
+
+    const handleCompleteFinancing = async () => {
+        setWaiting(true);
+        const tokenAddress = await getTokenAddress(id);
+        if (!tokenAddress) return console.log("No se ha encontrado la dirección del token");
+
+        const { result } = await completeFinancing(user!.id, tokenAddress);
+
+        if (result) {
+            toast.success("Financiación completada correctamente");
+        } else {
+            toast.error("Error al completar la financiación");
+        }
+        setWaiting(false);
+    }
+
+    const handleCancelFinancing = async () => {
+        setWaiting(true);
+        const tokenAddress = await getTokenAddress(id);
+        if (!tokenAddress) return console.log("No se ha encontrado la dirección del token");
+
+        const { result } = await cancelFinancing(user!.id, tokenAddress);
+
+        if (result) {
+            toast.success("Financiación cancelada correctamente");
+        } else {
+            toast.error("Error al cancelar la financiación");
+        }
+        setWaiting(false);
+    }
+
+    const handleEndFinancing = async () => {
+        setWaiting(true);
+        const tokenAddress = await getTokenAddress(id);
+        if (!tokenAddress) return console.log("No se ha encontrado la dirección del token");
+
+        const { result } = await endFinancing(user!.id, tokenAddress);
+
+        if (result) {
+            toast.success("Financiación finalizada correctamente");
+        } else {
+            toast.error("Error al finalizar la financiación");
+        }
+        setWaiting(false);
+    }
+
+    const handlePauseFinancing = async () => {
+        setWaiting(true);
+        const tokenAddress = await getTokenAddress(id);
+        if (!tokenAddress) return console.log("No se ha encontrado la dirección del token");
+
+        const { result } = await pauseFinancing(user!.id, tokenAddress);
+
+        if (result) {
+            toast.success("Financiación pausada correctamente");
+        } else {
+            toast.error("Error al pausar la financiación");
+        }
+        setWaiting(false);
+    }
+
+    const handleUnpauseFinancing = async () => {
+        setWaiting(true);
+        const tokenAddress = await getTokenAddress(id);
+        if (!tokenAddress) return console.log("No se ha encontrado la dirección del token");
+
+        const { result } = await unpauseFinancing(user!.id, tokenAddress);
+
+        if (result) {
+            toast.success("Financiación reanudada correctamente");
+        } else {
+            toast.error("Error al reanudar la financiación");
+        }
+        setWaiting(false);
     }
 
     return (
@@ -142,7 +218,7 @@ const ProjectListCard: React.FC<Project> = ({
                                 )}
 
                                 {/* Financing */}
-                                <Dialog open={isFinancingOpen} onOpenChange={setIsFinancingOpen}>
+                                <Dialog>
                                     <DialogTrigger asChild disabled={!["draft", "active", "financing"].includes(status)}>
                                         <DropdownMenuItem
                                             disabled={!["draft", "active", "financing"].includes(status)}
@@ -186,7 +262,7 @@ const ProjectListCard: React.FC<Project> = ({
                                             <DialogClose asChild>
                                                 <Button variant={"outline"}>Cancelar</Button>
                                             </DialogClose>
-                                            <Button onClick={handleStartFinancing} focusColor={company?.color}>Abrir financiación</Button>
+                                            <Button onClick={handleStartFinancing} focusColor={company?.color disabled={waiting}>Abrir financiación</Button>
                                         </DialogFooter>
                                     </DialogContent>
                                 </Dialog>
@@ -232,8 +308,8 @@ const ProjectListCard: React.FC<Project> = ({
                                                 <Button variant={"outline"}>Cancelar</Button>
                                             </DialogClose>
                                             {status === "paused" ?
-                                                <Button focusColor={company?.color}>Sí, reanudar</Button> :
-                                                <Button focusColor={company?.color}>Sí, pausar</Button>
+                                                <Button focusColor={company?.color} onClick={handleUnpauseFinancing}>Sí, reanudar</Button> :
+                                                <Button focusColor={company?.color} onClick={handlePauseFinancing}>Sí, pausar</Button>
                                             }
                                         </DialogFooter>
                                     </DialogContent>
@@ -265,7 +341,7 @@ const ProjectListCard: React.FC<Project> = ({
                                             <DialogClose asChild>
                                                 <Button variant={"outline"}>Cancelar</Button>
                                             </DialogClose>
-                                            <Button focusColor={company?.color}>Sí, cerrar</Button>
+                                            <Button focusColor={company?.color} onClick={handleEndFinancing}>Sí, cerrar</Button>
                                         </DialogFooter>
                                     </DialogContent>
                                 </Dialog>
@@ -296,7 +372,7 @@ const ProjectListCard: React.FC<Project> = ({
                                             <DialogClose asChild>
                                                 <Button variant={"outline"}>Cancelar</Button>
                                             </DialogClose>
-                                            <Button variant="destructive">Sí, cancelar</Button>
+                                            <Button variant="destructive" onClick={handleCancelFinancing}>Sí, cancelar</Button>
                                         </DialogFooter>
                                     </DialogContent>
                                 </Dialog>

@@ -75,6 +75,126 @@ export const startFinancing = async (companyId: string, tokenAddress: string, am
     }
 }
 
+export const completeFinancing = async (companyId: string, tokenAddress: string) => {
+    try {
+        const response = await fetch('http://localhost:3000/api/sto/complete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ companyId, tokenAddress })
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || `Error del servidor: ${response.status}`);
+        }
+
+        const data = await response.json();
+        if (!data.success) throw new Error(data.error);
+
+        console.log("Financiación completada correctamente:", data);
+        return { result: data };
+    } catch (error) {
+        console.error("Error al completar la financiación:", error);
+        return { result: null };
+    }
+}
+
+export const cancelFinancing = async (companyId: string, tokenAddress: string) => {
+    try {
+        const response = await fetch('http://localhost:3000/api/sto/cancel', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ companyId, tokenAddress })
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || `Error del servidor: ${response.status}`);
+        }
+
+        const data = await response.json();
+        if (!data.success) throw new Error(data.error);
+
+        console.log("Financiación cancelada correctamente:", data);
+        return { result: data };
+    } catch (error) {
+        console.error("Error al cancelar la financiación:", error);
+        return { result: null };
+    }
+}
+
+export const endFinancing = async (companyId: string, tokenAddress: string) => {
+    try {
+        const response = await fetch('http://localhost:3000/api/sto/end', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ companyId, tokenAddress })
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || `Error del servidor: ${response.status}`);
+        }
+
+        const data = await response.json();
+        if (!data.success) throw new Error(data.error);
+
+        console.log("Financiación finalizada correctamente:", data);
+        return { result: data };
+    } catch (error) {
+        console.error("Error al finalizar la financiación:", error);
+        return { result: null };
+    }
+}
+
+export const pauseFinancing = async (companyId: string, tokenAddress: string) => {
+    try {
+        const response = await fetch('http://localhost:3000/api/sto/pause', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ companyId, tokenAddress })
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || `Error del servidor: ${response.status}`);
+        }
+
+        const data = await response.json();
+        if (!data.success) throw new Error(data.error);
+
+        console.log("Financiación pausada correctamente:", data);
+        return { result: data };
+    } catch (error) {
+        console.error("Error al pausar la financiación:", error);
+        return { result: null };
+    }
+}
+
+export const unpauseFinancing = async (companyId: string, tokenAddress: string) => {
+    try {
+        const response = await fetch('http://localhost:3000/api/sto/unpause', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ companyId, tokenAddress })
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || `Error del servidor: ${response.status}`);
+        }
+
+        const data = await response.json();
+        if (!data.success) throw new Error(data.error);
+
+        console.log("Financiación reanudada correctamente:", data);
+        return { result: data };
+    } catch (error) {
+        console.error("Error al reanudar la financiación:", error);
+        return { result: null };
+    }
+}
+
 export const invest = async (tokenAddress: string, amount: number) => {
     try {
         const response = await fetch('http://localhost:3000/api/sto/invest', {
