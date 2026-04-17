@@ -7,15 +7,12 @@ import {
     SelectValue
 } from "@/components/ui/select"
 import InvestorListCard from "./investor-list-card";
-import {
-    InputGroup,
-    InputGroupAddon,
-    InputGroupInput,
-} from "@/components/ui/input-group"
-import { Loader2, Search, Users2 } from "lucide-react"
+import { Loader2, Users2 } from "lucide-react"
 import type { Investor } from "../types/investor";
 import { useState } from "react";
 import PageNavTools from "@/components/navigation/page-nav-tools";
+import { useAuth } from "@/context/auth-context";
+import { Input } from "@/components/ui/input";
 
 type InvestorlistProps = {
     investors: Investor[];
@@ -23,6 +20,8 @@ type InvestorlistProps = {
 };
 
 export default function InvestorList({ investors, loading }: InvestorlistProps) {
+    const { company } = useAuth();
+
     const [statusFilter, setStatusFilter] = useState("all");
     const [search, setSearch] = useState("");
 
@@ -50,16 +49,13 @@ export default function InvestorList({ investors, loading }: InvestorlistProps) 
                 title="Proyectos"
                 description="Visualiza el listado de proyectos y accede a su información"
             >
-                <InputGroup className="md:col-span-6 col-span-12">
-                    <InputGroupInput 
-                        placeholder="Buscar inversor..."
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                    />
-                    <InputGroupAddon>
-                        <Search />
-                    </InputGroupAddon>
-                </InputGroup>
+                <Input
+                    placeholder="Buscar inversor..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    focusColor={company?.color}
+                    className="bg-background"
+                />
 
                 <Select value={statusFilter} onValueChange={setStatusFilter}>
                     <SelectTrigger className="md:col-span-3 col-span-12 w-full">

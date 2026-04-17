@@ -50,7 +50,7 @@ const ProjectListCard: React.FC<Project> = ({
     type,
     profitability,
 }) => {
-    const { user } = useAuth();
+    const { user, company } = useAuth();
     const IconType = projectTypeMap[type].icon;
 
     const [amount, setAmount] = useState(0);
@@ -163,11 +163,11 @@ const ProjectListCard: React.FC<Project> = ({
                                         <FieldGroup className="px-3">
                                             <Field>
                                                 <Label htmlFor="amount">Cantidad</Label>
-                                                <Input id="amount" name="amount" placeholder="0" value={amount} onChange={(e) => setAmount(Number(e.target.value))} />
+                                                <Input id="amount" name="amount" placeholder="0" value={amount} onChange={(e) => setAmount(Number(e.target.value))} focusColor={company?.color} />
                                             </Field>
                                             <Field>
                                                 <Label htmlFor="tokenPrice">Precio del token</Label>
-                                                <Input id="tokenPrice" name="tokenPrice" placeholder="0" value={price} onChange={(e) => setPrice(Number(e.target.value))} />
+                                                <Input id="tokenPrice" name="tokenPrice" placeholder="0" value={price} onChange={(e) => setPrice(Number(e.target.value))} focusColor={company?.color} />
                                                 <div className="flex justify-between items-center">
                                                     <p className="text-xs text-neutral-500">Nº de tokens</p>
                                                     <p className="text-xs">{amount > 0 && price > 0 ? (amount / price).toFixed(0) : 0}</p>
@@ -175,18 +175,18 @@ const ProjectListCard: React.FC<Project> = ({
                                             </Field>
                                             <Field>
                                                 <Label htmlFor="minInvest">Inversión mínima</Label>
-                                                <Input id="minInvest" name="minInvest" placeholder="0" value={minInvestment} onChange={(e) => setMinInvestment(Number(e.target.value))} />
+                                                <Input id="minInvest" name="minInvest" placeholder="0" value={minInvestment} onChange={(e) => setMinInvestment(Number(e.target.value))} focusColor={company?.color} />
                                             </Field>
                                             <Field>
                                                 <Label htmlFor="maxInvest">Inversión máxima</Label>
-                                                <Input id="maxInvest" name="maxInvest" placeholder="0" value={maxInvestment} onChange={(e) => setMaxInvestment(Number(e.target.value))} />
+                                                <Input id="maxInvest" name="maxInvest" placeholder="0" value={maxInvestment} onChange={(e) => setMaxInvestment(Number(e.target.value))} focusColor={company?.color} />
                                             </Field>
                                         </FieldGroup>
                                         <DialogFooter className="p-3">
                                             <DialogClose asChild>
                                                 <Button variant={"outline"}>Cancelar</Button>
                                             </DialogClose>
-                                            <Button onClick={handleStartFinancing}>Abrir financiación</Button>
+                                            <Button onClick={handleStartFinancing} focusColor={company?.color}>Abrir financiación</Button>
                                         </DialogFooter>
                                     </DialogContent>
                                 </Dialog>
@@ -232,8 +232,8 @@ const ProjectListCard: React.FC<Project> = ({
                                                 <Button variant={"outline"}>Cancelar</Button>
                                             </DialogClose>
                                             {status === "paused" ?
-                                                <Button>Sí, reanudar</Button> :
-                                                <Button>Sí, pausar</Button>
+                                                <Button focusColor={company?.color}>Sí, reanudar</Button> :
+                                                <Button focusColor={company?.color}>Sí, pausar</Button>
                                             }
                                         </DialogFooter>
                                     </DialogContent>
@@ -265,7 +265,7 @@ const ProjectListCard: React.FC<Project> = ({
                                             <DialogClose asChild>
                                                 <Button variant={"outline"}>Cancelar</Button>
                                             </DialogClose>
-                                            <Button>Sí, cerrar</Button>
+                                            <Button focusColor={company?.color}>Sí, cerrar</Button>
                                         </DialogFooter>
                                     </DialogContent>
                                 </Dialog>

@@ -4,13 +4,14 @@ import NavItem from "@/components/navigation/nav-item";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/auth-context";
 import { motion, AnimatePresence } from "framer-motion";
+import { Image } from "lucide-react";
 
 interface DashboardLayoutProps {
   children: ReactNode;
 }
 
 function DashboardLayout({ children }: DashboardLayoutProps) {
-    const { role } = useAuth();
+    const { role, company } = useAuth();
 
     const navItems = [
         { label: "Proyectos", icon: ToyBrick, to: "/projects", roles: ["company", "investor"] },
@@ -25,7 +26,7 @@ function DashboardLayout({ children }: DashboardLayoutProps) {
             <div className="w-full h-18 flex justify-center bg-background border-b">
                 <div className="w-full max-w-7xl flex items-center justify-between px-4">
                     <a href="/projects" className="flex items-center gap-2 font-medium">
-                        <img src="/images/assetfy-logo.svg" alt="Assetfy Logo" />
+                        {company?.logo ? <img src="/images/assetfy-logo.svg" className="w-2/3" alt="Company Logo" /> : <Image size={24} className="text-gray-200" />}
                     </a>
 
                     <div className="md:flex hidden items-center gap-2">
@@ -37,6 +38,7 @@ function DashboardLayout({ children }: DashboardLayoutProps) {
                                     label={item.label}
                                     icon={item.icon}
                                     to={item.to}
+                                    color={company?.color}
                                 />
                         ))}
                     </div>
@@ -47,6 +49,7 @@ function DashboardLayout({ children }: DashboardLayoutProps) {
                                 label="Mi cuenta"
                                 icon={CircleUser}
                                 to="/profile"
+                                color={company?.color}
                             />
                         </div>
                     </div>

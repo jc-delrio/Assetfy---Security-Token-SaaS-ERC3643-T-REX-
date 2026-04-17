@@ -1,8 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { useAuth } from "@/context/auth-context";
 
 export default function AccountForm() {
+    const { company } = useAuth();
+
     return (
         <form>
             <FieldGroup className="grid grid-cols-12 gap-6">
@@ -13,6 +16,7 @@ export default function AccountForm() {
                         type="text"
                         placeholder="Nombre y Apellidos"
                         className="bg-background"
+                        focusColor={company?.color}
                     />
                 </Field>
 
@@ -23,6 +27,7 @@ export default function AccountForm() {
                         type="email"
                         placeholder="Ej: tu@gmail.com"
                         className="bg-background"
+                        focusColor={company?.color}
                     />
                 </Field>
 
@@ -32,6 +37,7 @@ export default function AccountForm() {
                         id="password"
                         type="password"
                         className="bg-background"
+                        focusColor={company?.color}
                     />
                 </Field>
 
@@ -41,12 +47,13 @@ export default function AccountForm() {
                         id="confirm-password"
                         type="password"
                         className="bg-background"
+                        focusColor={company?.color}
                     />
                 </Field>
 
                 <Field className="col-span-12">
                     <div className="flex justify-end">
-                        <Button type="submit">Guardar</Button>
+                        <Button type="submit" focusColor={company?.color}>Guardar</Button>
                     </div>
                 </Field>
             </FieldGroup>

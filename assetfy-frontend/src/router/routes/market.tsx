@@ -6,9 +6,12 @@ import LoginPage from "@/modules/market/pages/LoginPage";
 
 export const marketRoutes: RouteObject[] = [
     {
+        path: "/company/:portal",
+        element: <IndexPage />
+    },
+    {
         element: <PublicRoute />,
         children: [
-            { path: "/company/:portal", element: <IndexPage /> },
             { path: "/company/:portal/login", element: <LoginPage /> },
             { path: "/company/:portal/register", element: <RegisterPage /> },
         ]

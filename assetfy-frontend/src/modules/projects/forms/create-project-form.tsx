@@ -21,6 +21,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { supabase } from "@/services/supabase.service";
 import { registerAsset } from "@/services/contracts.service";
+import { useAuth } from "@/context/auth-context";
 
 type ProjectData = {
     type: string;
@@ -36,6 +37,8 @@ export function CreateProjectForm({
     className,
     ...props
 }: React.ComponentProps<"form">) {
+    const { company } = useAuth();
+
     const [projectData, setProjectData] = useState<ProjectData>({
         type: "",
         region: "",
@@ -125,6 +128,7 @@ export function CreateProjectForm({
                         className="bg-background"
                         value={projectData.projectName}
                         onChange={(e) => setProjectData({ ...projectData, projectName: e.target.value })}
+                        focusColor={company?.color}
                     />
                 </Field>
 
@@ -134,6 +138,7 @@ export function CreateProjectForm({
                         id="projectDescription"
                         value={projectData.projectDescription}
                         onChange={(e) => setProjectData({ ...projectData, projectDescription: e.target.value })}
+                        focusColor={company?.color}
                     ></Textarea>
                 </Field>
 
@@ -146,6 +151,7 @@ export function CreateProjectForm({
                         className="bg-background"
                         value={projectData.tokenSymbol}
                         onChange={(e) => setProjectData({ ...projectData, tokenSymbol: e.target.value })}
+                        focusColor={company?.color}
                     />
                 </Field>
 
@@ -158,11 +164,12 @@ export function CreateProjectForm({
                         className="bg-background"
                         value={projectData.profitability}
                         onChange={(e) => setProjectData({ ...projectData, profitability: e.target.value })}
+                        focusColor={company?.color}
                     />
                 </Field>
 
                 <div className="col-span-12 flex justify-end">
-                    <Button type="submit" className="w-max flex items-center gap-2">
+                    <Button type="submit" focusColor={company?.color} className="w-max flex items-center gap-2">
                         {loading ? (
                             <>
                                 <Loader2 className="animate-spin" />

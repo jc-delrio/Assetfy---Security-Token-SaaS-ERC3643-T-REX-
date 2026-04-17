@@ -2,7 +2,6 @@ import { TabsContent } from "@/components/ui/tabs";
 import IdentityForm from "../../forms/identity-form";
 import WalletForm from "../../forms/wallet-form";
 import FormCard from "@/components/ui/form-card";
-import { SquareArrowOutUpRight } from "lucide-react";
 
 export default function Identity() {
     return (
@@ -10,12 +9,6 @@ export default function Identity() {
             <FormCard
                 title="Información KYC"
                 description="Revisa la información asociada a tu identidad"
-                headerChildren={
-                    <div className="flex items-center gap-2 mt-2 text-primary cursor-pointer">
-                        <SquareArrowOutUpRight size={16} />
-                        <p className="text-sm">Actualizar información</p>
-                    </div>
-                }
             >
                 <IdentityForm />
             </FormCard>
