@@ -31,7 +31,7 @@ export default function IndexPage() {
                     <div className="w-full grid lg:grid-cols-4 md:grid-cols-2 grid-cols-1 gap-2 transition-all">
                         <StatCard 
                             title="Nº de proyectos" 
-                            value={String(projects.length)} 
+                            value={formatNumber(projects.length)} 
                         />
                         <StatCard 
                             title="Total recaudado" 

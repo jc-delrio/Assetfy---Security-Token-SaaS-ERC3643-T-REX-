@@ -34,12 +34,12 @@ import { Link } from "react-router-dom";
 import type { Project } from "@/modules/projects/types/project";
 import { projectStatusMap } from "../utils/project-status";
 import { projectTypeMap } from "../utils/project-type";
-import { projectRegionMap } from "../utils/project-region";
 import { formatCurrency, formatPercentage } from "@/utils/format-number";
 import { startFinancing } from "@/services/contracts.service";
 import { getTokenAddress } from "@/services/supabase.service";
 import { useAuth } from "@/context/auth-context";
 import { toast } from "sonner";
+import { regionMap } from "@/utils/region-map";
 
 const ProjectListCard: React.FC<Project> = ({
     id,
@@ -97,7 +97,7 @@ const ProjectListCard: React.FC<Project> = ({
 
                 <div className="md:col-span-2 col-span-6 flex flex-col gap-1">
                     <CardDescription>Región</CardDescription>
-                    <CardTitle>{projectRegionMap[region]?.label}</CardTitle>
+                    <CardTitle>{regionMap[region]?.label}</CardTitle>
                 </div>
 
                 <div className="md:col-span-2 col-span-6">
