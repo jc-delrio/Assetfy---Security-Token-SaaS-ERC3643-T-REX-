@@ -29,7 +29,9 @@ export default function IndexPage() {
                     />
                     <StatCard 
                         title="Inversores activos" 
-                        value={formatNumber(investors.length)}
+                        value={formatNumber(
+                            investors.filter(i => i.status === "active").length
+                        )}
                     />
                     <StatCard 
                         title="Tokens mintados" 
