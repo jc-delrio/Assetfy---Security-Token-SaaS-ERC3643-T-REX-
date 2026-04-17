@@ -136,7 +136,8 @@ export const getInvestors = async (): Promise<Investor[]> => {
     const { data, error } = await supabase
         .from("investors")
         .select("*")
-        .eq("company_id", user.id);
+        .eq("company_id", user.id)
+        .order("created_at", { ascending: false });
 
     if (error) throw new Error(error.message);
 
