@@ -219,3 +219,27 @@ export const invest = async (tokenAddress: string, amount: number) => {
     }
 }
 
+// *** Investor Register ***
+export const registerInvestor = async (investorData: any) => {
+    try {
+        const response = await fetch('http://localhost:3000/api/investor/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ investorData })
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || `Error del servidor: ${response.status}`);
+        }
+
+        const dataInvestor = await response.json();
+        if (!dataInvestor.success) throw new Error(dataInvestor.error);
+
+        console.log("Inversor registrado correctamente:", dataInvestor);
+
+    } catch (fetchError: any) {
+        console.error("Error al registrar al inversor en el backend:", fetchError);
+        alert("Error al registrar al inversor en el backend");
+    }
+}

@@ -9,7 +9,7 @@ import { useAuth } from "@/context/auth-context";
 
 export default function IndexPage() {
 
-    const { role } = useAuth();
+    const { role, company } = useAuth();
 
     const companyTabs = [
         { value: "account", label: "Cuenta" },
@@ -37,7 +37,7 @@ export default function IndexPage() {
                     <LogoutForm />
                 </div>
 
-                <Tabs defaultValue="account">
+                <Tabs defaultValue="account" color={company?.color}>
                     <TabsList variant="line" className="mb-2">
                         {tabs.map((tab) => (
                             <TabsTrigger key={tab.value} value={tab.value}>
