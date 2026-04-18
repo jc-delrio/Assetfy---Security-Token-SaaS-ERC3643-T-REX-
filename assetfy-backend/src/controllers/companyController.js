@@ -11,15 +11,22 @@ const EURD_ADDRESS = process.env.EURD_ADDRESS;
 export const registerCompany = async (req, res) => {
     try {
         const { companyData } = req.body;
-        console.log(`\n --- REGISTRANDO EMPRESA: ${companyData.company} ---`);
+
+        console.log(`\n${'═'.repeat(60)}`);
+        console.log(`  🏢  REGISTRO DE EMPRESA`);
+        console.log(`${'═'.repeat(60)}`);
+        console.log(`  🏷️   Nombre  : ${companyData.company}`);
+        console.log(`  🆔  ID      : ${companyData.id}`);
+        console.log(`  🌍  País    : ${companyData.country}`);
+        console.log(`${'─'.repeat(60)}`);
 
         // 1. Crear Wallet Empresa
+        console.log(`  [1/4] 🔑  Generando clave privada (EOA)...`);
         const eoaPrivateKey = await generateNewKey();
-        console.log(`\n ----- Private Key creada para ${companyData.company}: ${eoaPrivateKey}`);
+        console.log(`         ✅  Private Key generada: ${eoaPrivateKey.slice(0, 8)}...${eoaPrivateKey.slice(-6)}`);
+        console.log(`${'─'.repeat(60)}`);
 
-        // 3. Desplegar Contrato STO
-
-        //Wallet de la Plataforma (EOA) para el despliegue
+        // Wallet de la Plataforma (EOA) para el despliegue de STO
         const platformProvider = new ethers.JsonRpcProvider(process.env.RPC_URL);
         const platformSigner = new ethers.Wallet(process.env.PLATFORM_PK, platformProvider);
         const platformAddress = await platformSigner.getAddress();
@@ -27,17 +34,24 @@ export const registerCompany = async (req, res) => {
         const artifactJson = fs.readFileSync("./abis/CompanySTO.json", "utf8");
         const artifact = JSON.parse(artifactJson);
 
-        const signer = await getEthersSigner(eoaPrivateKey);
-        const companyAddress = await signer.getAddress();
-        console.log(`\n ----- Cuenta creada para ${companyData.company} en la dirección: ${companyAddress}`);
+        console.log(`  [2/4] 📬  Derivando dirección de cuenta...`);
+        const companySigner = await getEthersSigner(eoaPrivateKey);
+        const companyAddress = await companySigner.getAddress();
+        console.log(`         ✅  Company Wallet : ${companyAddress}`);
+        console.log(`         ℹ️   Platform Addr  : ${platformAddress}`);
+        console.log(`${'─'.repeat(60)}`);
 
+        // 3. Desplegar Contrato STO
+        console.log(`  [3/4] 📜  Desplegando contrato STO...`);
         const factory = new ethers.ContractFactory(artifact.abi, artifact.bytecode.object || artifact.bytecode, platformSigner);
         const stoContract = await factory.deploy(platformAddress, companyAddress, EURD_ADDRESS, { gasLimit: 6000000 });
         await stoContract.waitForDeployment();
         const stoAddress = await stoContract.getAddress();
-        console.log(`\n ----- Contrato STO desplegado para ${companyData.company} en la dirección: ${stoAddress}`);
+        console.log(`         ✅  STO desplegado  : ${stoAddress}`);
+        console.log(`${'─'.repeat(60)}`);
 
         // 4. Guardar en Supabase
+        console.log(`  [4/4] 💾  Guardando empresa en base de datos...`);
         const encryptedPK = encryptPrivateKey(eoaPrivateKey);
         const { data, error } = await supabase
             .from('companies')
@@ -52,8 +66,12 @@ export const registerCompany = async (req, res) => {
             .select();
 
         if (error) throw new Error(`Fallo en Supabase: ${error.message}`);
-
-        console.log(`\n ----- Empresa ${companyData.company} guardada en Supabase con ID: ${data[0].id}, Wallet: ${companyAddress}, STO Address: ${stoAddress}`);
+        console.log(`         ✅  Empresa guardada  — DB ID: ${data[0].id}`);
+        console.log(`${'═'.repeat(60)}`);
+        console.log(`  🎉  REGISTRO COMPLETADO: ${companyData.company}`);
+        console.log(`      Wallet : ${companyAddress}`);
+        console.log(`      STO    : ${stoAddress}`);
+        console.log(`${'═'.repeat(60)}\n`);
 
         res.json({
             success: true,
