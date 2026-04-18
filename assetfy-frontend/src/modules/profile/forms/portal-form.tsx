@@ -62,8 +62,6 @@ export default function PortalForm() {
                     <Input
                         id="mainColor"
                         type="color"
-                        placeholder="#000000"
-                        className="w-8 h-8"
                         focusColor={company?.color}
                         value={portalData.color}
                         onChange={(e) => setPortalData({ ...portalData, color: e.target.value })}
