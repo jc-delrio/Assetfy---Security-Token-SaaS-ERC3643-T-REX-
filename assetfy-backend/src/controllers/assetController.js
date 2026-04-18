@@ -12,27 +12,35 @@ export const registerAsset = async (req, res) => {
         const TREX_FACTORY_ADDRESS = process.env.TREX_FACTORY_ADDRESS;
         const platformWallet = new ethers.Wallet(PLATFORM_PK, provider);
         const PLATFORM_ADDRESS = platformWallet.address;
-        console.log(`*** Backend operando con Plataforma: ${PLATFORM_ADDRESS}`);
 
         const { companyID, assetData } = req.body;
-        console.log(`\n --- REGISTRANDO ACTIVO: ${assetData.name} ---`);
+
+        console.log(`\n${'═'.repeat(60)}`);
+        console.log(`  🏗️   REGISTRO DE ACTIVO`);
+        console.log(`${'═'.repeat(60)}`);
+        console.log(`  📦  Nombre    : ${assetData.name}  (${assetData.symbol})`);
+        console.log(`  🗂️   Tipo      : ${assetData.type}`);
+        console.log(`  🌐  Región    : ${assetData.region}`);
+        console.log(`  🏦  Empresa   : ${companyID}`);
+        console.log(`  🔧  Plataforma: ${PLATFORM_ADDRESS}`);
+        console.log(`${'─'.repeat(60)}`);
 
         // Obtenemos el Smart Account Signer de la empresa
-        const { stoContract, ethersSigner, companyWalletAddress } = await getCompanyStoContract(companyID);
+        const { stoContract, companyWalletAddress } = await getCompanyStoContract(companyID);
 
-        // 1. Instanciamos el TREX Factory conectado al Signer de la PLATAFORMA (porque es el owner de la factoría)
+        // 1. Instanciamos el TREX Factory
         const factoryArtifact = JSON.parse(fs.readFileSync("./abis/TREXFactory.json", "utf8"));
         const trexFactory = new ethers.Contract(TREX_FACTORY_ADDRESS, factoryArtifact.abi, platformWallet);
 
-        // 2. Llamamos a deployTREXSuite (Firma la Plataforma, pero el 'owner' será la empresa)
+        // 2. Llamamos a deployTREXSuite
         const tokenDetails = {
-            owner: companyWalletAddress, // El dueño del contrato será la Smart Account de la empresa
+            owner: companyWalletAddress,
             name: assetData.name,
             symbol: assetData.symbol,
             decimals: 18,
             irs: ethers.ZeroAddress,
             ONCHAINID: ethers.ZeroAddress,
-            irAgents: [companyWalletAddress], // La empresa es agente de su propio registro
+            irAgents: [companyWalletAddress],
             tokenAgents: [await stoContract.getAddress()],
             complianceModules: [],
             complianceSettings: [],
@@ -47,21 +55,25 @@ export const registerAsset = async (req, res) => {
         const bytes4Random = ethers.randomBytes(4);
         const salt = ethers.solidityPackedKeccak256(["string", "string", "bytes4"], [assetData.name, assetData.symbol, bytes4Random]);
 
-        console.log(`---- 1. Enviando transacción desde Plataforma para desplegar token a nombre de la empresa...`);
+        console.log(`  [1/4] 🚀  Enviando tx para desplegar token ERC-3643...`);
+        console.log(`         ℹ️   Owner (empresa) : ${companyWalletAddress}`);
+        const tx = await trexFactory.deployTREXSuite(salt, tokenDetails, claimDetails);
+        console.log(`         ✅  Tx enviada — Hash: ${tx.hash}`);
+        console.log(`${'─'.repeat(60)}`);
 
-        const tx = await trexFactory.deployTREXSuite(
-            salt,
-            tokenDetails,
-            claimDetails
-        );
-        console.log(`---- 2. Transacción enviada. Hash: ${tx.hash}. Esperando confirmación...`);
+        console.log(`  [2/4] ⏳  Esperando confirmación on-chain...`);
         await tx.wait();
+        console.log(`         ✅  Transacción confirmada`);
+        console.log(`${'─'.repeat(60)}`);
 
-        // 3. Extraemos la dirección del nuevo token
+        // 3. Dirección del nuevo token
+        console.log(`  [3/4] 🔍  Recuperando dirección del token desplegado...`);
         const newTokenAddress = await trexFactory.getToken(salt);
-        console.log(`---- 3. Token desplegado en la dirección: ${newTokenAddress}`);
+        console.log(`         ✅  Token Address : ${newTokenAddress}`);
+        console.log(`${'─'.repeat(60)}`);
 
         // 4. Guardar en Supabase
+        console.log(`  [4/4] 💾  Guardando activo en base de datos...`);
         const { data, error } = await supabase
             .from('assets')
             .insert([{
@@ -78,7 +90,12 @@ export const registerAsset = async (req, res) => {
             .select();
 
         if (error) throw new Error(`Fallo en Supabase: ${error.message}`);
-        console.log(`---- 4. Activo ${assetData.name} guardado en Supabase con ID: ${data[0].id}`);
+        console.log(`         ✅  Activo guardado  — DB ID: ${data[0].id}`);
+        console.log(`${'═'.repeat(60)}`);
+        console.log(`  🎉  ACTIVO REGISTRADO: ${assetData.name} (${assetData.symbol})`);
+        console.log(`      Token  : ${newTokenAddress}`);
+        console.log(`      Tx     : ${tx.hash}`);
+        console.log(`${'═'.repeat(60)}\n`);
 
         res.json({ success: true, tokenAddress: newTokenAddress, txHash: tx.hash });
 

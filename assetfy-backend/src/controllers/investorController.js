@@ -1,8 +1,34 @@
-import { supabase } from '../config/supabase.js';
+
+import { encryptPrivateKey } from '../utils/crypto.js';
+import { supabase } from '../config/supabase.config.js';
 
 export const registerInvestor = async (req, res) => {
     const { investorData } = req.body;
+    const fullName = `${investorData.first_name} ${investorData.last_name}`;
 
+    console.log(`\n${'═'.repeat(60)}`);
+    console.log(`  🧾  REGISTRO DE INVERSOR`);
+    console.log(`${'═'.repeat(60)}`);
+    console.log(`  👤  Nombre  : ${fullName}`);
+    console.log(`  🆔  ID      : ${investorData.id}`);
+    console.log(`  🌍  País    : ${investorData.country}`);
+    console.log(`${'─'.repeat(60)}`);
+
+    // 1. Crear Wallet Inversor
+    console.log(`  [1/3] 🔑  Generando clave privada (EOA)...`);
+    const eoaPrivateKey = await generateNewKey();
+    console.log(`         ✅  Private Key generada: ${eoaPrivateKey.slice(0, 8)}...${eoaPrivateKey.slice(-6)}`);
+    console.log(`${'─'.repeat(60)}`);
+
+    console.log(`  [2/3] 📬  Derivando dirección de cuenta...`);
+    const investorSigner = await getEthersSigner(eoaPrivateKey);
+    const investorAddress = await investorSigner.getAddress();
+    console.log(`         ✅  Address  : ${investorAddress}`);
+    console.log(`${'─'.repeat(60)}`);
+
+    // 2. Guardar en Supabase
+    console.log(`  [3/3] 💾  Guardando inversor en base de datos...`);
+    const encryptedPK = encryptPrivateKey(eoaPrivateKey);
     const { data, error } = await supabase
         .from('investors')
         .insert([{
@@ -11,12 +37,18 @@ export const registerInvestor = async (req, res) => {
             last_name: investorData.last_name,
             dni: investorData.dni,
             country: investorData.country,
-            address: '0x',
+            address: investorAddress,
+            encrypted_pk: encryptedPK,
             company_id: investorData.company_id
         }])
         .select();
 
     if (error) throw new Error(`Fallo en Supabase: ${error.message}`);
+    console.log(`         ✅  Inversor guardado  — DB ID: ${data[0].id}`);
+    console.log(`${'═'.repeat(60)}`);
+    console.log(`  🎉  REGISTRO COMPLETADO: ${fullName}`);
+    console.log(`      Wallet : ${investorAddress}`);
+    console.log(`${'═'.repeat(60)}\n`);
 
     res.json({
         success: true,
