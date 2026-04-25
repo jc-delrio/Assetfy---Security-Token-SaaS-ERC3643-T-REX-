@@ -3,6 +3,7 @@ import fs from 'fs';
 import { encryptPrivateKey } from '../utils/crypto.js';
 import { generateNewKey, getEthersSigner } from '../services/account.service.ts';
 import { supabase } from '../config/supabase.config.js';
+import slugify from 'slugify';
 import dotenv from 'dotenv';
 dotenv.config();
 
@@ -10,7 +11,8 @@ const EURD_ADDRESS = process.env.EURD_ADDRESS;
 
 export const registerCompany = async (req, res) => {
     try {
-        const { companyData } = req.body;
+        const companyData = JSON.parse(req.body.companyData);
+        const logoFile = req.file;
 
         console.log(`\n${'═'.repeat(60)}`);
         console.log(`  🏢  REGISTRO DE EMPRESA`);
@@ -52,6 +54,24 @@ export const registerCompany = async (req, res) => {
 
         // 4. Guardar en Supabase
         console.log(`  [4/4] 💾  Guardando empresa en base de datos...`);
+        let logoUrl = null;
+        if (logoFile) {
+            const fileName = `${companyData.id}-logo`;
+            const { error: storageError } = await supabase.storage
+                .from("logo_companies")
+                .upload(fileName, logoFile.buffer, {
+                    contentType: logoFile.mimetype,
+                    upsert: true,
+                });
+
+            if (!storageError) {
+                const { data: urlData } = supabase.storage
+                    .from("logo_companies")
+                    .getPublicUrl(fileName);
+                logoUrl = urlData.publicUrl;
+            }
+        }
+
         const encryptedPK = encryptPrivateKey(eoaPrivateKey);
         const { data, error } = await supabase
             .from('companies')
@@ -59,6 +79,12 @@ export const registerCompany = async (req, res) => {
                 id: companyData.id,
                 name: companyData.company,
                 country: companyData.country,
+                portal: slugify(companyData.company, {
+                    lower: true,
+                    strict: true  
+                }),
+                color: "#62A885",
+                logo: logoUrl,
                 wallet: companyAddress,
                 encrypted_pk: encryptedPK,
                 sto_address: stoAddress

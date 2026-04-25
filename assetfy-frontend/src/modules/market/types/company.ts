@@ -4,5 +4,5 @@ export type Company = {
     country: string;
     portal: string;
     color: string;
-    logo: string;
+    logo?: string;
 };

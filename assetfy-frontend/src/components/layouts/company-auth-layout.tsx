@@ -16,7 +16,7 @@ function CompanyAuthLayout({ children }: AuthLayoutProps) {
             <div className="flex flex-col gap-4 p-6 md:p-10">
                 <div className="flex justify-center gap-2 md:justify-start">
                     <a href={`/company/${company?.portal}`} className="flex items-center gap-2 font-medium">
-                        {company?.logo ? <img src="/images/assetfy-logo.svg" className="w-2/3" alt="Company Logo" /> : <Image size={24} className="text-gray-200" />}
+                        {company?.logo ? <img src={company.logo} className="w-3/3" alt="Company Logo" /> : <Image size={24} className="text-gray-200" />}
                     </a>
                 </div>
                 <div className="flex flex-1 items-center justify-center">

@@ -1,10 +1,13 @@
 // *** Company Register ***
-export const registerCompany = async (companyData: any) => {
+export const registerCompany = async (companyData: any, logo?: File | null) => {
     try {
+        const formData = new FormData();
+        formData.append("companyData", JSON.stringify(companyData));
+        if (logo) formData.append("logo", logo);
+
         const response = await fetch('http://localhost:3000/api/companies/register', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ companyData })
+            body: formData
         });
 
         if (!response.ok) {
@@ -15,9 +18,7 @@ export const registerCompany = async (companyData: any) => {
         const dataCompany = await response.json();
         if (!dataCompany.success) throw new Error(dataCompany.error);
 
-        console.log("Compañia registrada correctamente:", dataCompany);
         return { result: dataCompany };
-
     } catch (fetchError: any) {
         console.error("Error al registrar la compañia en el backend:", fetchError);
         return { result: null };

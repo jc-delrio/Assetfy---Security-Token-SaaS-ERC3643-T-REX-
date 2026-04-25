@@ -22,7 +22,7 @@ export default function IndexPage() {
                     <div className="lg:col-span-5 col-span-12 flex lg:flex-row flex-col lg:items-center items-start lg:gap-6 gap-4 transition-all">
                         <div>
                             <div className="lg:w-24 w-20 lg:h-24 h-20 flex items-center justify-center rounded-lg bg-white">
-                                {company?.logo ? <img src="/images/assetfy-logo.svg" className="w-2/3" alt="Company Logo" /> : <Image size={24} className="text-gray-200" />}
+                                {company?.logo ? <img src={company.logo} className="w-2/3" alt="Company Logo" /> : <Image size={24} className="text-gray-200" />}
                             </div>
                         </div>
                         
