@@ -23,6 +23,7 @@ import {
 type CompanyData = {
     company: string;
     country: string;
+    logo: File | null;
     wallet: string;
 };
 
@@ -45,6 +46,7 @@ export function SignupForm({
     const [companyData, setCompanyData] = useState<CompanyData>({
         company: "",
         country: "",
+        logo: null,
         wallet: "",
     });
     const [authData, setAuthData] = useState({ email: "", password: "" })
@@ -76,16 +78,23 @@ export function SignupForm({
     const handleSignup = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         setStep(3);
-
+    
         try {
             const res = await signUpUser(authData.email, authData.password, "company");
             if (!res.data.user) throw new Error("Usuario no encontrado");
-            await registerCompany({ ...companyData, id: res.data.user.id });
+    
+            const formData = new FormData();
+            formData.append("id", res.data.user.id);
+            formData.append("company", companyData.company);
+            formData.append("country", companyData.country);
+            if (companyData.logo) formData.append("logo", companyData.logo);
+    
+            await registerCompany({ ...companyData, id: res.data.user.id }, companyData.logo);
         } catch (fetchError: any) {
             console.error("Error al registrar la compañia en el backend:", fetchError);
             alert("Error al registrar la compañia en el backend");
         }
-    }
+    };    
 
     return (
         <form className={cn("flex flex-col gap-6", className)} {...props} onSubmit={handleSignup}>
@@ -144,6 +153,16 @@ export function SignupForm({
                                     </SelectGroup>
                                 </SelectContent>
                             </Select>
+                        </Field>
+
+                        <Field>
+                            <FieldLabel htmlFor="logo">Logo</FieldLabel>
+                            <Input
+                                id="logo"
+                                type="file"
+                                className="pt-2"
+                                onChange={(e) => setCompanyData({ ...companyData, logo: e.target.files?.[0] ?? null })}
+                            />
                         </Field>
                     </>
                 )}
