@@ -1,12 +1,13 @@
 import { Button } from "@/components/ui/button";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldGroup, FieldLabel, FieldDescription } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/context/auth-context";
-import { Loader2 } from "lucide-react";
+import { Loader2, Trash2 } from "lucide-react";
 import { useState, useEffect } from "react"
 import { toast } from "sonner";
-import { updatePortal } from "@/services/supabase.service";
+import { updatePortal, checkPortalSlug } from "@/services/supabase.service";
 import type { Portal } from "../types/portal";
+import slugify from "slugify";
 
 export default function PortalForm() {
     const { company } = useAuth();
@@ -14,29 +15,53 @@ export default function PortalForm() {
     const [portalData, setPortalData] = useState<Portal>({
         portal: "",
         color: "",
+        logo: "",
     });
-    
+    const [logoFile, setLogoFile] = useState<File | null>(null);
+    const [slugError, setSlugError] = useState<string | null>(null);
+    const [loading, setLoading] = useState(false);
+    const [portalRaw, setPortalRaw] = useState("");
+
     useEffect(() => {
         if (!company) return;
+        setPortalRaw(company.portal ?? "");
         setPortalData({
             portal: company.portal ?? "",
             color: company.color ?? "",
+            logo: company.logo ?? ""
         });
     }, [company]);
 
-    const [loading, setLoading] = useState(false);
+    const handlePortalChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const raw = e.target.value;
+        setPortalRaw(raw);
+        const slugified = slugify(raw, { lower: true, strict: true });
+        setPortalData({ ...portalData, portal: slugified });
+        setSlugError(null);
+    };
+
+    const handleRemoveLogo = () => {
+        setPortalData({ ...portalData, logo: "" });
+        setLogoFile(null);
+    };
 
     const handleUpdatePortal = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         setLoading(true);
-    
+
         try {
-            await updatePortal(portalData);
+            const isUnique = await checkPortalSlug(portalData.portal, company?.id ?? "");
+            if (!isUnique) {
+                setSlugError("Este portal ya está en uso, elige otro nombre.");
+                setLoading(false);
+                return;
+            }
+
+            await updatePortal(portalData, logoFile);
             toast.success("Portal actualizado con éxito");
         } catch (error) {
             toast.error("Error al actualizar el portal");
         } finally {
-            window.location.reload
             setLoading(false);
         }
     };
@@ -52,9 +77,12 @@ export default function PortalForm() {
                         placeholder="mi-empresa"
                         className="bg-background"
                         focusColor={company?.color}
-                        value={portalData.portal}
-                        onChange={(e) => setPortalData({ ...portalData, portal: e.target.value })}
+                        value={portalRaw}
+                        onChange={handlePortalChange}
                     />
+                    {slugError && (
+                        <FieldDescription className="text-destructive">{slugError}</FieldDescription>
+                    )}
                 </Field>
 
                 <Field className="md:col-span-6 col-span-12">
@@ -70,12 +98,30 @@ export default function PortalForm() {
 
                 <Field className="md:col-span-6 col-span-12">
                     <FieldLabel htmlFor="logo">Logo</FieldLabel>
-                    <Input
-                        id="logo"
-                        type="file"
-                        className="bg-background"
-                        focusColor={company?.color}
-                    />
+                    <div className="flex items-center gap-2">
+                        {portalData.logo ? (
+                            <>
+                                <div className="flex-1 h-11 flex items-center px-2.5 rounded-lg border border-input bg-muted text-sm text-muted-foreground truncate">
+                                    <p className="truncate">{portalData.logo.split("/").pop()}</p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={handleRemoveLogo}
+                                    className="flex items-center justify-center w-8 h-8 rounded-full bg-red-100 text-red-600 hover:bg-red-200 transition-colors shrink-0"
+                                >
+                                    <Trash2 size={14} />
+                                </button>
+                            </>
+                        ) : (
+                            <Input
+                                id="logo"
+                                type="file"
+                                className="bg-background pt-2"
+                                focusColor={company?.color}
+                                onChange={(e) => setLogoFile(e.target.files?.[0] ?? null)}
+                            />
+                        )}
+                    </div>
                 </Field>
 
                 <Field className="col-span-12">

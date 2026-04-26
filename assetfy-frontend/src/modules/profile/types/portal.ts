@@ -1,4 +1,5 @@
 export type Portal = {
-    portal?: string;
+    portal: string;
     color?: string;
+    logo?: string;
 };

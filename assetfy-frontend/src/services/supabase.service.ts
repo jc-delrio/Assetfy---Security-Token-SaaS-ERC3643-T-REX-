@@ -145,21 +145,49 @@ export const getInvestors = async (): Promise<Investor[]> => {
     return data as Investor[];
 };
 
-export const updatePortal = async (portalData: Portal) => {
+export const updatePortal = async (portalData: Portal, logoFile?: File | null) => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error("No hay usuario autenticado");
-  
+
+    let logoUrl = portalData.logo;
+
+    if (logoFile) {
+        const fileName = `${user.id}-logo`;
+        const { error: storageError } = await supabase.storage
+            .from("logo_companies")
+            .upload(fileName, logoFile, { upsert: true });
+
+        if (!storageError) {
+            const { data: urlData } = supabase.storage
+                .from("logo_companies")
+                .getPublicUrl(fileName);
+            logoUrl = urlData.publicUrl;
+        }
+    }
+
     const { data, error } = await supabase
-      .from("companies")
-      .update({
-        portal: portalData.portal,
-        color: portalData.color,
-      })
-      .eq("id", user.id)
-      .select()
-      .single();
-  
+        .from("companies")
+        .update({
+            portal: portalData.portal,
+            color: portalData.color,
+            logo: logoUrl,
+        })
+        .eq("id", user.id)
+        .select()
+        .single();
+
     if (error) throw new Error(error.message);
-  
     return data;
+};
+
+export const checkPortalSlug = async (portal: string, companyId: string): Promise<boolean> => {
+    const { data, error } = await supabase
+        .from("companies")
+        .select("id")
+        .eq("portal", portal)
+        .neq("id", companyId)
+        .maybeSingle();
+
+    if (error) throw new Error(error.message);
+    return data === null;
 };
