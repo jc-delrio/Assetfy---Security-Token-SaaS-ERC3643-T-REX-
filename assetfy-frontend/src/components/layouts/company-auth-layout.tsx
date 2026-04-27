@@ -15,8 +15,8 @@ function CompanyAuthLayout({ children }: AuthLayoutProps) {
         <div className="grid min-h-screen lg:grid-cols-2">
             <div className="flex flex-col gap-4 p-6 md:p-10">
                 <div className="flex justify-center gap-2 md:justify-start">
-                    <a href={`/company/${company?.portal}`} className="flex items-center gap-2 font-medium">
-                        {company?.logo ? <img src={company.logo} className="w-3/3" alt="Company Logo" /> : <Image size={24} className="text-gray-200" />}
+                    <a href={`/company/${company?.portal}`} className="flex items-start gap-2 font-medium">
+                        {company?.logo ? <img src={company.logo} className="h-5 object-cover" alt="Company Logo" /> : <Image size={24} className="text-gray-200" />}
                     </a>
                 </div>
                 <div className="flex flex-1 items-center justify-center">
