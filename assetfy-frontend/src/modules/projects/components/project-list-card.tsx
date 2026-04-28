@@ -49,6 +49,8 @@ const ProjectListCard: React.FC<Project> = ({
     symbol,
     type,
     profitability,
+    amount_to_collect,
+    available_supply,
 }) => {
     const { user, company } = useAuth();
     const IconType = projectTypeMap[type].icon;
@@ -150,6 +152,8 @@ const ProjectListCard: React.FC<Project> = ({
         setWaiting(false);
     }
 
+    const isFinancingDisabled = !["draft", "active", "financing"].includes(status) || available_supply > 0;
+
     return (
         <Card>
             <CardHeader className="relative grid grid-cols-12 items-center md:gap-0 gap-4 transition-all">
@@ -163,7 +167,7 @@ const ProjectListCard: React.FC<Project> = ({
 
                 <div className="md:col-span-3 col-span-12 flex flex-col gap-1">
                     <CardDescription>Recaudado</CardDescription>
-                    <CardTitle>{formatCurrency(0)}<span className="font-light text-neutral-500">/{formatCurrency(0)}</span></CardTitle>
+                    <CardTitle>{formatCurrency(0)}<span className="font-light text-neutral-500">/{formatCurrency(amount_to_collect)}</span></CardTitle>
                 </div>
 
                 <div className="md:col-span-2 col-span-6 flex flex-col gap-1">
@@ -219,9 +223,9 @@ const ProjectListCard: React.FC<Project> = ({
 
                                 {/* Financing */}
                                 <Dialog>
-                                    <DialogTrigger asChild disabled={!["draft", "active", "financing"].includes(status)}>
+                                    <DialogTrigger asChild disabled={isFinancingDisabled}>
                                         <DropdownMenuItem
-                                            disabled={!["draft", "active", "financing"].includes(status)}
+                                            disabled={isFinancingDisabled}
                                             onSelect={(e) => e.preventDefault()}
                                         >
                                             <Coins />
@@ -229,7 +233,7 @@ const ProjectListCard: React.FC<Project> = ({
                                         </DropdownMenuItem>
                                     </DialogTrigger>
 
-                                    <DialogContent>
+                                    <DialogContent accentColor={company?.color}>
                                         <DialogHeader className="p-3">
                                             <DialogTitle>Añadir financiación</DialogTitle>
                                             <DialogDescription>

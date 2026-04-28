@@ -68,11 +68,22 @@ export const getProjects = async (): Promise<Project[]> => {
 
     const { data, error } = await supabase
         .from("assets")
-        .select("*")
+        .select(`
+            *,
+            financing (
+                amount,
+                available_supply
+            )
+        `)
         .eq("company_id", user.id);
 
     if (error) throw new Error(error.message);
-    return data as Project[];
+
+    return data.map((asset) => ({
+        ...asset,
+        amount_to_collect: asset.financing?.reduce((acc: number, f: any) => acc + f.amount, 0) ?? 0,
+        available_supply: asset.financing?.reduce((acc: number, f: any) => acc + f.available_supply, 0) ?? 0,
+    })) as Project[];
 };
 
 export const getProjectsByCompanyId = async (companyId: string): Promise<Project[]> => {

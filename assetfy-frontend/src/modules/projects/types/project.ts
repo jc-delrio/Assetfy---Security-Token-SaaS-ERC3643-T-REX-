@@ -7,4 +7,6 @@ export type Project = {
     symbol: string;
     type: string;
     profitability: number;
+    amount_to_collect: number;
+    available_supply: number;
 };
