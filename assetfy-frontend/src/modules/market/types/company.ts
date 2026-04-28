@@ -5,4 +5,5 @@ export type Company = {
     portal: string;
     color: string;
     logo?: string;
+    wallet: string;
 };

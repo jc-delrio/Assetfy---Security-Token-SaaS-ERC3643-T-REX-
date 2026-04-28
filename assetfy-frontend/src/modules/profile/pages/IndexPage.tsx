@@ -1,7 +1,6 @@
 import DashboardLayout from "@/components/layouts/dashboard-layout";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import Account from "../components/partials/Account";
-import Company from "../components/partials/Company";
 import Portal from "../components/partials/Portal";
 import LogoutForm from "../forms/logout-form";
 import Identity from "../components/partials/Identity";
@@ -13,8 +12,6 @@ export default function IndexPage() {
 
     const companyTabs = [
         { value: "account", label: "Cuenta" },
-        { value: "company", label: "Empresa" },
-        { value: "identity", label: "Identidad" },
         { value: "portal", label: "Portal" },
     ];
 
@@ -47,8 +44,6 @@ export default function IndexPage() {
                     </TabsList>
 
                     <Account />
-
-                    <Company />
 
                     <Portal />
 

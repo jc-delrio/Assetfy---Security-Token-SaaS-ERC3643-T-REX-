@@ -1,6 +1,7 @@
 import { TabsContent } from "@/components/ui/tabs";
 import AccountForm from "../../forms/account-form";
 import DeleteAccountForm from "../../forms/delete-accout-form";
+import WalletForm from "../../forms/wallet-form";
 import FormCard from "@/components/ui/form-card";
 
 export default function Account() {
@@ -11,6 +12,12 @@ export default function Account() {
                 description="Completa la información personal para acceder a tu cuenta"
             >
                 <AccountForm />
+            </FormCard>
+            <FormCard
+                title="Wallet"
+                description="Accede a la wallet asociada a tu cuenta y comprueba tus tokens"
+            >
+                <WalletForm />
             </FormCard>
             <FormCard
                 title="Eliminar cuenta"
