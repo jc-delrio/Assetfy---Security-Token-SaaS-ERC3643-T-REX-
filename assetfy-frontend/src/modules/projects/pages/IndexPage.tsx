@@ -23,6 +23,9 @@ export default function IndexPage() {
         ? projects.reduce((acc, p) => acc + p.profitability, 0) / projects.length
         : 0;
 
+    const availableSupply = projects.reduce((acc, p) => acc + p.available_supply, 0);
+
+
     return (
         <DashboardLayout>
             <div className="flex flex-col gap-6 pb-6">
@@ -39,7 +42,7 @@ export default function IndexPage() {
                         />
                         <StatCard 
                             title="Supply disponible" 
-                            value={formatNumber(0)} 
+                            value={formatNumber(availableSupply)} 
                         />
                         <StatCard 
                             title="Rentabilidad media" 
