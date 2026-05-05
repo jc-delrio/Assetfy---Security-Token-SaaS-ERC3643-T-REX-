@@ -65,6 +65,19 @@ export const getTokenAddress = async (id: string): Promise<string> => {
 export const getProjects = async (): Promise<Project[]> => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error("No hay usuario autenticado");
+    let companyId = user.id;
+
+    if (user.user_metadata.role === "investor") {
+
+        const { data, error } = await supabase
+            .from("investors")
+            .select("company_id")
+            .eq("id", user.id)
+            .single();
+
+        if (error) throw new Error(error.message);
+        companyId = data.company_id;
+    }
 
     const { data, error } = await supabase
         .from("assets")
@@ -75,7 +88,7 @@ export const getProjects = async (): Promise<Project[]> => {
                 available_supply
             )
         `)
-        .eq("company_id", user.id);
+        .eq("company_id", companyId);
 
     if (error) throw new Error(error.message);
 
@@ -122,7 +135,7 @@ export const getCompany = async (portal: string): Promise<Company> => {
             .select("id, name, country, portal, color, logo")
             .eq("portal", portal)
             .single();
-    
+
         if (error) throw new Error(error.message);
         return data as Company;
     } catch (error) {
