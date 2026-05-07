@@ -17,30 +17,30 @@ import {
     DropdownMenuLabel,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useAuth } from "@/context/auth-context";
+import { useUser } from "@/hooks/useUser";
 
 export default function IndexPage() {
-    const { company } = useAuth();
+    const { company } = useUser();
 
     return (
         <DashboardLayout>
             <div className="flex flex-col gap-6 pb-6">
                 <div className="w-full grid lg:grid-cols-4 md:grid-cols-2 grid-cols-1 gap-2 transition-all">
-                    <StatCard 
-                        title="Nº de proyectos" 
-                        value="5" 
+                    <StatCard
+                        title="Nº de proyectos"
+                        value="5"
                     />
-                    <StatCard 
-                        title="Total recaudado" 
-                        value="15.000,00 €" 
+                    <StatCard
+                        title="Total recaudado"
+                        value="15.000,00 €"
                     />
-                    <StatCard 
-                        title="Total beneficios" 
-                        value="1.500" 
+                    <StatCard
+                        title="Total beneficios"
+                        value="1.500"
                     />
-                    <StatCard 
-                        title="Rentabilidad media" 
-                        value="10,00 %" 
+                    <StatCard
+                        title="Rentabilidad media"
+                        value="10,00 %"
                     />
                 </div>
 
@@ -64,7 +64,7 @@ export default function IndexPage() {
                                     <div className="flex flex-col gap-1 truncate">
                                         <CardTitle className="truncate">Proyecto</CardTitle>
                                         <CardDescription className="flex items-center gap-1">
-                                            <FileText size={16}/>
+                                            <FileText size={16} />
                                             Documento · #ASSY1
                                         </CardDescription>
                                     </div>

@@ -1,4 +1,4 @@
-import { useAuth } from "@/context/auth-context";
+import { useUser } from "@/hooks/useUser";
 import { Navigate, Outlet } from "react-router-dom";
 
 type Props = {
@@ -6,7 +6,7 @@ type Props = {
 };
 
 export default function ProtectedRoute({ allowedRoles }: Props) {
-    const { user, role, loading } = useAuth();
+    const { user, role, loading } = useUser();
 
     if (loading) return null;
     if (!user) return <Navigate to="/" replace />;

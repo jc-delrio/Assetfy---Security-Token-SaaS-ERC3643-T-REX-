@@ -4,8 +4,9 @@ export type Investor = {
     last_name: string;
     dni: string;
     country: string;
-    created_at: string;
+    created_at: Date;
     address: string;
     company_id: string;
     status: string;
+    encripted_pk: string;
 };

@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input"
 import { signInUser } from "@/services/supabase.service"
 import { useNavigate } from "react-router-dom"
 import { Loader2 } from "lucide-react"
-import { useCompany } from "../hooks/use-company"
+import { useUser } from "@/hooks/useUser"
 
 type LoginFormProps = React.ComponentProps<"form"> & {
     color?: string;
@@ -26,7 +26,7 @@ export function LoginForm({
     const [authData, setAuthData] = useState({ email: "", password: "" })
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
-    const { company, loadingCompany } = useCompany();
+    const { company } = useUser();
 
     const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
         setError("");
@@ -39,8 +39,6 @@ export function LoginForm({
         }
         if (data.user) navigate("/projects");
     };
-
-    if (loadingCompany) return null;
 
     return (
         <form className={cn("flex flex-col gap-6", className)} {...props} onSubmit={handleLogin}>
@@ -85,7 +83,7 @@ export function LoginForm({
                             background: `${color ?? 'var(--foreground)'}`
                         }}
                     >
-                        {loading ? <Loader2 className="animate-spin" /> : "Acceder" }
+                        {loading ? <Loader2 className="animate-spin" /> : "Acceder"}
                     </Button>
                 </Field>
 

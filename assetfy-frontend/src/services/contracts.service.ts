@@ -54,6 +54,8 @@ export const registerAsset = async (companyID: string, assetData: any) => {
 // *** STO Contract ***
 export const startFinancing = async (companyId: string, tokenAddress: string, amount: number, price: number, supply: number, minInvestment: number, maxInvestment: number, allowRejects: boolean) => {
     try {
+        console.log("Token Address: ", tokenAddress, "Amount: ", amount, "Price: ", price, "Supply: ", supply, "Min Investment: ", minInvestment, "Max Investment: ", maxInvestment, "Allow Rejects: ", allowRejects);
+
         const response = await fetch('http://localhost:3000/api/sto/start', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -196,12 +198,18 @@ export const unpauseFinancing = async (companyId: string, tokenAddress: string) 
     }
 }
 
-export const invest = async (tokenAddress: string, amount: number) => {
+export const invest = async (companyId: string, userId: string, tokenAddress: string, amount: number, price: number) => {
     try {
         const response = await fetch('http://localhost:3000/api/sto/invest', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ tokenAddress, amount })
+            body: JSON.stringify({
+                companyId,
+                userId,
+                tokenAddress,
+                amount,
+                price
+            })
         });
 
         if (!response.ok) {

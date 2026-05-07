@@ -19,7 +19,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select"
-import { useCompany } from "../hooks/use-company";
+import { useUser } from "@/hooks/useUser";
 import { useNavigate } from "react-router-dom"
 
 type InvestorData = {
@@ -53,11 +53,11 @@ export function RegisterForm({
     const [step, setStep] = useState(1)
     const [loadingStep, setLoadingStep] = useState(0)
     const [done, setDone] = useState(false)
-    const [authData, setAuthData] = useState({ 
-        email: "", 
-        password: "" 
+    const [authData, setAuthData] = useState({
+        email: "",
+        password: ""
     })
-    const { company, loadingCompany } = useCompany();
+    const { company, loading } = useUser();
     const [investorData, setInvestorData] = useState<InvestorData>({
         first_name: "",
         last_name: "",
@@ -68,12 +68,12 @@ export function RegisterForm({
         company_id: "",
     });
     const navigate = useNavigate();
-    
+
     useEffect(() => {
         if (!company) return;
         setInvestorData((prev) => ({ ...prev, company_id: company.id }));
     }, [company]);
-    
+
     useEffect(() => {
         if (step !== 3) return
 
@@ -101,7 +101,7 @@ export function RegisterForm({
     const handleSignup = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         setStep(3);
-    
+
         try {
             const res = await signUpInvestor(authData.email, authData.password, "investor");
             if (!res.data.user) throw new Error("Usuario no encontrado");
@@ -111,8 +111,8 @@ export function RegisterForm({
             alert("Error al registrar al inversor en el backend");
         }
     }
-    
-    if (loadingCompany) return null;
+
+    if (loading) return null;
 
     return (
         <form className={cn("flex flex-col gap-6", className)} {...props} onSubmit={handleSignup}>
@@ -142,7 +142,7 @@ export function RegisterForm({
                     ))}
                 </div>
 
-                {step === 1 &&(
+                {step === 1 && (
                     <>
                         <Field>
                             <FieldLabel htmlFor="first_name">Nombre</FieldLabel>

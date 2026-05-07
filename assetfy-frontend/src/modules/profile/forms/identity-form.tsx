@@ -1,9 +1,9 @@
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { useAuth } from "@/context/auth-context";
+import { useUser } from "@/hooks/useUser";
 
 export default function IdentityForm() {
-    const { company } = useAuth();
+    const { company } = useUser();
 
     return (
         <form>

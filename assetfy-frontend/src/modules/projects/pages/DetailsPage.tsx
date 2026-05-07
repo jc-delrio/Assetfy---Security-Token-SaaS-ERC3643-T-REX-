@@ -4,10 +4,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Separator } from "@/components/ui/separator";
 import { ArrowLeft, Building2, FileText, Pencil } from "lucide-react";
 import { Link } from "react-router-dom";
-import { useAuth } from "@/context/auth-context";
+import { useUser } from "@/hooks/useUser";
 
 export default function DetailsPage() {
-    const { role, company } = useAuth();
+    const { role, company } = useUser();
 
     return (
         <DashboardLayout>
@@ -42,8 +42,8 @@ export default function DetailsPage() {
                                     className="relative w-full h-80 rounded"
                                     style={{
                                         backgroundColor: company?.color
-                                        ? `${company.color}80`
-                                        : "hsl(var(--primary) / 0.5)",
+                                            ? `${company.color}80`
+                                            : "hsl(var(--primary) / 0.5)",
                                     }}
                                 >
                                     <div className="absolute top-2 left-2 px-4 py-2 rounded-md text-xs bg-blue-100/80 backdrop-blur-xl text-blue-600">
@@ -179,7 +179,7 @@ export default function DetailsPage() {
                                 </CardHeader>
                                 <CardContent>
                                     <div className="grid grid-cols-12 md:gap-0 gap-2 items-center border rounded-lg p-4">
-                                        <p className="md:col-span-6 col-span-12 font-medium">Nombre Apellido Apellido</p>                                        
+                                        <p className="md:col-span-6 col-span-12 font-medium">Nombre Apellido Apellido</p>
                                         <p className="md:col-span-3 col-span-6 font-medium">5.000 €</p>
                                         <p className="md:col-span-3 col-span-6 font-medium">500 <span className="font-normal text-neutral-500">#ASSY1</span></p>
                                     </div>

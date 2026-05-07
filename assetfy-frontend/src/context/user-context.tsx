@@ -1,0 +1,88 @@
+import { createContext, useState, useEffect, useRef } from "react";
+import { getUser, getCompany, getInvestor, onAuthStateChange } from "@/services/supabase.service";
+import type { User } from "@supabase/supabase-js";
+import type { Company } from "@/types/company";
+import type { Investor } from "@/types/investor";
+
+type Role = "company" | "investor";
+
+export type UserContextType = {
+    user: User | null;
+    role: Role | null;
+    company: Company | null;
+    investor: Investor | null;
+    loading: boolean;
+};
+
+export const UserContext = createContext<UserContextType | null>(null);
+
+export function UserProvider({ children }: { children: React.ReactNode }) {
+    const [user, setAuth] = useState<User | null>(null);
+    const [role, setRole] = useState<Role | null>(null);
+    const [company, setCompany] = useState<Company | null>(null);
+    const [investor, setInvestor] = useState<Investor | null>(null);
+    const [loading, setLoading] = useState(true);
+
+    const initialized = useRef(false);
+    const lastUserProcessed = useRef<string | null>(null);
+
+    useEffect(() => {
+        if (initialized.current) return;
+        initialized.current = true;
+
+        const loadUserData = async (currentUser: User | null) => {
+            const currentId = currentUser?.id || null;
+
+            if (lastUserProcessed.current === currentId) return;
+            lastUserProcessed.current = currentId;
+            // Si no hay usuario, limpiamos
+            if (!currentUser) {
+                setAuth(null);
+                setRole(null);
+                setCompany(null);
+                setInvestor(null);
+                setLoading(false);
+                return;
+            }
+            // Si hay usuario, cargamos datos
+            setAuth(currentUser);
+            const currentRole = currentUser.user_metadata.role as Role;
+            setRole(currentRole);
+            console.log("Current user:", currentUser.id);
+            console.log("Role:", currentRole);
+
+            try {
+                if (currentRole === "company") {
+                    const companyData = await getCompany(currentUser.id);
+                    setCompany(companyData);
+                    console.log("Company data:", companyData);
+                } else if (currentRole === "investor") {
+                    const investorData = await getInvestor(currentUser.id);
+                    setInvestor(investorData);
+                    console.log("Investor data:", investorData);
+                    if (investorData?.company_id) {
+                        const companyData = await getCompany(investorData.company_id);
+                        setCompany(companyData);
+                        console.log("Company data:", companyData);
+                    }
+                }
+            } catch (error) {
+                console.error("Error fetching user data:", error);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        const { data: { subscription } } = onAuthStateChange((user) => {
+            loadUserData(user);
+        });
+
+        return () => subscription.unsubscribe();
+    }, []);
+
+    return (
+        <UserContext.Provider value={{ user, role, company, investor, loading }}>
+            {children}
+        </UserContext.Provider>
+    );
+}

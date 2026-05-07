@@ -8,10 +8,10 @@ import {
 } from "@/components/ui/select"
 import InvestorListCard from "./investor-list-card";
 import { Loader2, Users2 } from "lucide-react"
-import type { Investor } from "../types/investor";
+import type { Investor } from "../../../types/investor";
 import { useState } from "react";
 import PageNavTools from "@/components/navigation/page-nav-tools";
-import { useAuth } from "@/context/auth-context";
+import { useUser } from "@/hooks/useUser";
 import { Input } from "@/components/ui/input";
 
 type InvestorlistProps = {
@@ -20,29 +20,29 @@ type InvestorlistProps = {
 };
 
 export default function InvestorList({ investors, loading }: InvestorlistProps) {
-    const { company } = useAuth();
+    const { company } = useUser();
 
     const [statusFilter, setStatusFilter] = useState("all");
     const [search, setSearch] = useState("");
 
     const statusOptions = [
         { value: "all", label: "Todos" },
-        { value: "active", label: "Activos"},
+        { value: "active", label: "Activos" },
         { value: "pending", label: "Pendiente" },
     ];
 
     const filteredInvestors = investors.filter((i) => {
         const matchesStatus =
             !statusFilter || statusFilter === "all" || i.status === statusFilter;
-        
+
         const matchesSearch =
             `${i.first_name} ${i.last_name}`
-            .toLowerCase()
-            .includes(search.toLowerCase());
-        
+                .toLowerCase()
+                .includes(search.toLowerCase());
+
         return matchesStatus && matchesSearch;
     });
-    
+
     return (
         <div className="flex flex-col gap-4">
             <PageNavTools
@@ -86,7 +86,7 @@ export default function InvestorList({ investors, loading }: InvestorlistProps) 
                 </div>
             ) : (
                 filteredInvestors.map((investor) => (
-                    <InvestorListCard 
+                    <InvestorListCard
                         key={investor.id}
                         {...investor}
                     />

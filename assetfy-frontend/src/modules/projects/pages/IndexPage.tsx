@@ -1,30 +1,21 @@
+import { useUser } from "@/hooks/useUser";
+import { useProjects } from "@/hooks/useProjects";
+import { useFinancings } from "@/hooks/useFinancings";
 import DashboardLayout from "@/components/layouts/dashboard-layout";
 import ProjectList from "../components/project-list";
 import StatCard from "@/components/ui/stat-card";
-import { useAuth } from "@/context/auth-context";
-import { useEffect, useState } from "react";
-import type { Project } from "@/modules/projects/types/project";
-import { getProjects } from "@/services/supabase.service"
 import { formatCurrency, formatNumber, formatPercentage } from "@/utils/format-number";
 
 export default function IndexPage() {
-    const { role } = useAuth();
-    const [projects, setProjects] = useState<Project[]>([]);
-    const [loading, setLoading] = useState(true);
-
-    useEffect(() => {
-        getProjects()
-            .then(setProjects)
-            .catch(console.error)
-            .finally(() => setLoading(false));
-    }, []);
+    const { role } = useUser();
+    const { projects, loading } = useProjects();
+    const { financings } = useFinancings();
 
     const avgProfitability = projects.length > 0
         ? projects.reduce((acc, p) => acc + p.profitability, 0) / projects.length
         : 0;
 
-    const availableSupply = projects.reduce((acc, p) => acc + p.available_supply, 0);
-
+    const availableSupply = financings.reduce((acc, f) => acc + f.available_supply, 0);
 
     return (
         <DashboardLayout>
@@ -32,23 +23,23 @@ export default function IndexPage() {
                 {/* Stats Section */}
                 {role === 'company' && (
                     <div className="w-full grid lg:grid-cols-4 md:grid-cols-2 grid-cols-1 gap-2 transition-all">
-                        <StatCard 
-                            title="Nº de proyectos" 
-                            value={formatNumber(projects.length)} 
+                        <StatCard
+                            title="Nº de proyectos"
+                            value={formatNumber(projects.length)}
                         />
-                        <StatCard 
-                            title="Total recaudado" 
+                        <StatCard
+                            title="Total recaudado"
                             value={formatCurrency(0)}
                         />
-                        <StatCard 
-                            title="Supply disponible" 
-                            value={formatNumber(availableSupply)} 
+                        <StatCard
+                            title="Supply disponible"
+                            value={formatNumber(availableSupply)}
                         />
-                        <StatCard 
-                            title="Rentabilidad media" 
-                            value={formatPercentage(avgProfitability)} 
+                        <StatCard
+                            title="Rentabilidad media"
+                            value={formatPercentage(avgProfitability)}
                         />
-                    </div> 
+                    </div>
                 )}
 
                 {/* Projects List */}

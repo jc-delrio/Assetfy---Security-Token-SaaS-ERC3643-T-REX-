@@ -1,14 +1,15 @@
 import { createClient } from '@supabase/supabase-js'
-import type { Financing } from "@/modules/projects/types/financing";
+import type { Financing } from "@/types/financing";
+import type { User } from "@supabase/supabase-js";
 
 const supabaseUrl = 'https://ywsdzpovjdnvbgysbmuq.supabase.co'
 const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl3c2R6cG92amRudmJneXNibXVxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQyNTk1ODksImV4cCI6MjA4OTgzNTU4OX0.PPDRDDniKICCeJAha_bzZbmNhPzsOy9n_7cVBOALl0I'
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey)
-import type { Project } from "@/modules/projects/types/project";
-import type { Company } from '@/modules/market/types/company';
-import type { Investor } from '@/modules/investors/types/investor';
-import type { Portal } from '@/modules/profile/types/portal';
+import type { Project } from "@/types/project";
+import type { Company } from '@/types/company';
+import type { Investor } from '@/types/investor';
+import type { Portal } from '@/types/portal';
 
 export const signUpUser = async (email: string, password: string, role: string) => {
     try {
@@ -51,62 +52,26 @@ export const signOut = async () => {
     }
 }
 
-export const getTokenAddress = async (id: string): Promise<string> => {
-    const { data, error } = await supabase
-        .from("assets")
-        .select("address")
-        .eq("id", id)
-        .single();
-
-    if (error) throw new Error(error.message);
-    return data.address;
-}
-
-export const getProjects = async (): Promise<Project[]> => {
+export const getUser = async (): Promise<User> => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error("No hay usuario autenticado");
-    let companyId = user.id;
+    return user;
+}
 
-    if (user.user_metadata.role === "investor") {
+export const onAuthStateChange = (callback: (user: User | null) => void) => {
+    return supabase.auth.onAuthStateChange((_event, session) => {
+        callback(session?.user ?? null);
+    });
+};
 
-        const { data, error } = await supabase
-            .from("investors")
-            .select("company_id")
-            .eq("id", user.id)
-            .single();
-
-        if (error) throw new Error(error.message);
-        companyId = data.company_id;
-    }
-
+export const getProjects = async (companyId: string): Promise<Project[]> => {
     const { data, error } = await supabase
         .from("assets")
-        .select(`
-            *,
-            financing (
-                amount,
-                available_supply
-            )
-        `)
+        .select("*")
         .eq("company_id", companyId);
 
     if (error) throw new Error(error.message);
 
-    return data.map((asset) => ({
-        ...asset,
-        amount_to_collect: asset.financing?.reduce((acc: number, f: any) => acc + f.amount, 0) ?? 0,
-        available_supply: asset.financing?.reduce((acc: number, f: any) => acc + f.available_supply, 0) ?? 0,
-    })) as Project[];
-};
-
-export const getProjectsByCompanyId = async (companyId: string): Promise<Project[]> => {
-    const { data, error } = await supabase
-        .from("assets")
-        .select("*")
-        .eq("company_id", companyId)
-        .in("status", ["financing", "active", "ended"]);
-
-    if (error) throw new Error(error.message);
     return data as Project[];
 };
 
@@ -128,12 +93,12 @@ export const signUpInvestor = async (email: string, password: string, role: stri
     }
 }
 
-export const getCompany = async (portal: string): Promise<Company> => {
+export const getCompany = async (userId: string): Promise<Company> => {
     try {
         const { data, error } = await supabase
             .from("companies")
             .select("id, name, country, portal, color, logo")
-            .eq("portal", portal)
+            .eq("id", userId)
             .single();
 
         if (error) throw new Error(error.message);
@@ -143,20 +108,25 @@ export const getCompany = async (portal: string): Promise<Company> => {
         throw error;
     }
 }
-export const getFinancing = async (id: string): Promise<Financing> => {
-    const { data, error } = await supabase
-        .from("financing")
-        .select("*")
-        .eq("asset_id", id)
-        .single();
 
-    if (error) throw new Error(error.message);
-    return data as Financing;
-};
+export const getInvestor = async (userId: string): Promise<Investor> => {
+    try {
+        const { data, error } = await supabase
+            .from("investors")
+            .select("*")
+            .eq("id", userId)
+            .single();
+
+        if (error) throw new Error(error.message);
+        return data as Investor;
+    } catch (error) {
+        console.error("Error al obtener el inversor:", error);
+        throw error;
+    }
+}
 
 export const getInvestors = async (): Promise<Investor[]> => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) throw new Error("No hay usuario autenticado");
+    const user = await getUser();
 
     const { data, error } = await supabase
         .from("investors")
@@ -169,9 +139,18 @@ export const getInvestors = async (): Promise<Investor[]> => {
     return data as Investor[];
 };
 
+export const getFinancings = async (projectIds: string[]): Promise<Financing[]> => {
+    const { data, error } = await supabase
+        .from("financing")
+        .select("*")
+        .in("asset_id", projectIds);
+
+    if (error) throw new Error(error.message);
+    return data as Financing[];
+};
+
 export const updatePortal = async (portalData: Portal, logoFile?: File | null) => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) throw new Error("No hay usuario autenticado");
+    const user = await getUser();
 
     let logoUrl = portalData.logo;
 

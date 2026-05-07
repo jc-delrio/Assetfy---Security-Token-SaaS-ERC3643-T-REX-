@@ -4,27 +4,27 @@ import { Building2 } from "lucide-react";
 import { projectStatusMap } from "../utils/project-status";
 import { projectTypeMap } from "../utils/project-type";
 import { formatCurrency, formatNumber, formatPercentage } from "@/utils/format-number";
-import type { Project } from "../types/project";
+import type { Project } from "../../../types/project";
 import { Link } from "react-router-dom";
-import { useCompany } from "@/modules/market/hooks/use-company";
+import { useUser } from "@/hooks/useUser";
 
 type ProjectGridProps = Project & {
     color?: string;
 };
 
-export default function ProjectGridCard({ 
+export default function ProjectGridCard({
     color,
     name,
     symbol,
     type,
     profitability,
-    status 
+    status
 }: ProjectGridProps) {
-    const { company, loadingCompany } = useCompany();
-    
-    if (loadingCompany) return null;
+    const { company, loading } = useUser();
 
-    return (           
+    if (loading) return null;
+
+    return (
         <Card className="rounded-xl">
             <CardHeader>
                 <div className="relative w-full h-44 rounded-lg bg-gray-100">

@@ -1,11 +1,11 @@
 import CompanyAuthLayout from "@/components/layouts/company-auth-layout"
-import { useCompany } from "../hooks/use-company";
+import { useUser } from "@/hooks/useUser";
 import { LoginForm } from "../forms/login-form";
 
 export default function LoginPage() {
-    const { company, loadingCompany } = useCompany();
-    
-    if (loadingCompany) return null;
+    const { company, loading } = useUser();
+
+    if (loading) return null;
 
     return (
         <CompanyAuthLayout>
