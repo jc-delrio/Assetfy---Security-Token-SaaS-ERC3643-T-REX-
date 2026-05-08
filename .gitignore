@@ -20,4 +20,5 @@ frontend_test/src/components/old_CompanyPanel.tsx
 frontend_test/src/components/PortalToken.tsx
 frontend_test/src/interfaces/Asset.ts
 .vscode/
+!.vscode/extensions.json
 .claude/

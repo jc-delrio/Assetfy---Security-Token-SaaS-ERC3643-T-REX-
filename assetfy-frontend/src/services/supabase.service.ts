@@ -97,7 +97,7 @@ export const getCompany = async (userId: string): Promise<Company> => {
     try {
         const { data, error } = await supabase
             .from("companies")
-            .select("id, name, country, portal, color, logo")
+            .select("id, name, country, portal, color, logo, wallet")
             .eq("id", userId)
             .single();
 
@@ -193,6 +193,15 @@ export const checkPortalSlug = async (portal: string, companyId: string): Promis
 
     if (error) throw new Error(error.message);
     return data === null;
+};
+
+export const updateCompanyAccount = async (companyId: string, name: string) => {
+    const { error } = await supabase
+        .from("companies")
+        .update({ name })
+        .eq("id", companyId);
+
+    if (error) throw new Error(error.message);
 };
 
 export const updateUserEmail = async (email: string) => {
