@@ -3,7 +3,7 @@
 # 1. Ejecutar Servidor
 cd assetfy-backend/
 echo "Iniciando Server.js ..."
-node server.js > /dev/null 2>&1 &
+node server.js &
 SERVER_PID=$!
 
 # 2. Lanzar App
@@ -13,10 +13,10 @@ npm run dev &
 VITE_PID=$!
 
 # 3. Iniciar Anvil
-cd ../assetfy-foundry/
-echo "Iniciando Anvil ..."
-anvil --load-state --state state.json > /dev/null 2>&1 &
-ANVIL_PID=$!
+#cd ../assetfy-foundry/
+#echo "Iniciando Anvil ..."
+#anvil --load-state --state state.json > /dev/null 2>&1 &
+#ANVIL_PID=$!
 sleep 3
 
 # 4. Comprobar assets

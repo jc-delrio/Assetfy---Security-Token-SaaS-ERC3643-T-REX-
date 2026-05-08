@@ -1,9 +1,9 @@
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { useAuth } from "@/context/auth-context";
+import { useUser } from "@/hooks/useUser";
 import { useState, useEffect } from "react"
-import type { Account } from "../types/account";
+import type { Account } from "@/types/account";
 import {
     Select,
     SelectContent,
@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/select"
 
 export default function AccountForm() {
-    const { user, company } = useAuth();
+    const { user, company } = useUser();
 
     const [accountData, setAccountData] = useState<Account>({
         name: "",

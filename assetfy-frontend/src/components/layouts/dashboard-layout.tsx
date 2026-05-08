@@ -2,16 +2,16 @@ import { CircleUser, Menu, ToyBrick, Users, WalletCards } from "lucide-react";
 import type { ReactNode } from "react";
 import NavItem from "@/components/navigation/nav-item";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/context/auth-context";
+import { useUser } from "@/hooks/useUser";
 import { motion, AnimatePresence } from "framer-motion";
 import { Image } from "lucide-react";
 
 interface DashboardLayoutProps {
-  children: ReactNode;
+    children: ReactNode;
 }
 
 function DashboardLayout({ children }: DashboardLayoutProps) {
-    const { role, company } = useAuth();
+    const { role, company } = useUser();
 
     const navItems = [
         { label: "Proyectos", icon: ToyBrick, to: "/projects", roles: ["company", "investor"] },
@@ -40,7 +40,7 @@ function DashboardLayout({ children }: DashboardLayoutProps) {
                                     to={item.to}
                                     color={company?.color}
                                 />
-                        ))}
+                            ))}
                     </div>
 
                     <div className="md:flex hidden items-center gap-8">

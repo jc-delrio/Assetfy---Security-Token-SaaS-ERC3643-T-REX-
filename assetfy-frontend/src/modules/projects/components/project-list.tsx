@@ -10,10 +10,10 @@ import {
     SelectValue
 } from "@/components/ui/select"
 import { Link } from "react-router-dom";
-import { useAuth } from "@/context/auth-context";
-import PageNavTools from "@/components/navigation/page-nav-tools";
-import type { Project } from "@/modules/projects/types/project";
 import { useState } from "react";
+import { useUser } from "@/hooks/useUser";
+import PageNavTools from "@/components/navigation/page-nav-tools";
+import type { Project } from "@/types/project";
 
 type ProjectListProps = {
     projects: Project[];
@@ -21,7 +21,7 @@ type ProjectListProps = {
 };
 
 export default function ProjectList({ projects, loading }: ProjectListProps) {
-    const { role, company } = useAuth();
+    const { role, company } = useUser();
 
     const [statusFilter, setStatusFilter] = useState("all");
     const [typeFilter, setTypeFilter] = useState("all");
@@ -35,7 +35,7 @@ export default function ProjectList({ projects, loading }: ProjectListProps) {
         { value: "completed", label: "Completado" },
         { value: "cancelled", label: "Cancelado", onlyCompany: true },
     ];
-    
+
     const typeOptions = [
         { value: "all", label: "Todos" },
         { value: "realState", label: "Inmobiliario" },
@@ -86,7 +86,7 @@ export default function ProjectList({ projects, loading }: ProjectListProps) {
                         </SelectGroup>
                     </SelectContent>
                 </Select>
-                
+
                 {role === 'company' && (
                     <Link to="/projects/create">
                         <Button
@@ -110,7 +110,7 @@ export default function ProjectList({ projects, loading }: ProjectListProps) {
                 </div>
             ) : (
                 filteredProjects.map((project) => (
-                    <ProjectListCard key={project.symbol} {...project} />
+                    <ProjectListCard key={project.id} project={project} />
                 ))
             )}
         </div>

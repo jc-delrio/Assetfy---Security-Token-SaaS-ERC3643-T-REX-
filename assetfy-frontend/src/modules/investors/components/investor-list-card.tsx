@@ -16,7 +16,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import type { Investor } from "../types/investor";
+import type { Investor } from "../../../types/investor";
 import { regionMap } from "@/utils/region-map";
 import { investorStatusMap } from "../utils/investor-status";
 

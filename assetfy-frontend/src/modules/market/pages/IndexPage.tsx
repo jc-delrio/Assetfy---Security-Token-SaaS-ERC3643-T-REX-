@@ -2,14 +2,14 @@ import { Button } from "@/components/ui/button";
 import { Globe, Image } from "lucide-react";
 import ProjectsList from "../components/projects-list";
 import { Link } from "react-router-dom";
-import { useProjects } from "../hooks/use.projects";
-import { useCompany } from "../hooks/use-company";
+import { useProjects } from "@/hooks/useProjects";
+import { useUser } from "@/hooks/useUser";
 
 export default function IndexPage() {
-    const { company, loadingCompany } = useCompany();
-    const { projects, loading } = useProjects(company?.id);
+    const { company, loading } = useUser();
+    const { projects } = useProjects();
 
-    if (loadingCompany) return null;
+    if (loading) return null;
 
     return (
         <div className="h-screen flex flex-col bg-neutral-50">
@@ -25,12 +25,12 @@ export default function IndexPage() {
                                 {company?.logo ? <img src={company.logo} className="w-2/3" alt="Company Logo" /> : <Image size={24} className="text-gray-200" />}
                             </div>
                         </div>
-                        
+
                         <div className="flex flex-col">
                             <p className="text-xl font-medium">{company?.name}</p>
                             {/*<p className="text-sm font-light">Assetfy es una plataforma que permite a otras empresas tokenizar activos reales de una forma sencilla y rápida.</p>*/}
                             <div className="flex items-center gap-2 mt-2">
-                                <Globe size={16} strokeWidth={1.5}/>
+                                <Globe size={16} strokeWidth={1.5} />
                                 <p className="text-sm font-light capitalize">{company?.country}</p>
                             </div>
                         </div>
@@ -56,7 +56,7 @@ export default function IndexPage() {
             </div>
 
             {/* Projects List */}
-            <ProjectsList projects={projects} color={company?.color} loading={loading}/>
+            <ProjectsList projects={projects} color={company?.color} loading={loading} />
         </div>
     )
 }

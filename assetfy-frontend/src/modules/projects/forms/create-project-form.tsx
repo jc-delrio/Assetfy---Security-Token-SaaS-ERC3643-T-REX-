@@ -21,7 +21,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { supabase } from "@/services/supabase.service";
 import { registerAsset } from "@/services/contracts.service";
-import { useAuth } from "@/context/auth-context";
+import { useUser } from "@/hooks/useUser";
 
 type ProjectData = {
     type: string;
@@ -37,7 +37,7 @@ export function CreateProjectForm({
     className,
     ...props
 }: React.ComponentProps<"form">) {
-    const { company } = useAuth();
+    const { company } = useUser();
 
     const [projectData, setProjectData] = useState<ProjectData>({
         type: "",

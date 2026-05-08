@@ -2,12 +2,12 @@ import { TabsContent } from "@/components/ui/tabs";
 import PortalForm from "../../forms/portal-form";
 import { Monitor } from "lucide-react";
 import FormCard from "@/components/ui/form-card";
-import { useAuth } from "@/context/auth-context";
+import { useUser } from "@/hooks/useUser";
 import { Link } from "react-router-dom";
 
 export default function Portal() {
 
-    const { company } = useAuth();
+    const { company } = useUser();
 
     return (
         <TabsContent value="portal">
@@ -19,9 +19,8 @@ export default function Portal() {
                         to={company?.portal ? `/company/${company.portal}` : "#"}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className={`flex items-center gap-2 mt-2 ${
-                            !company?.portal ? "pointer-events-none opacity-50" : ""
-                        }`}
+                        className={`flex items-center gap-2 mt-2 ${!company?.portal ? "pointer-events-none opacity-50" : ""
+                            }`}
                         style={{
                             color: company?.color ?? "hsl(var(--primary))",
                         }}

@@ -1,15 +1,15 @@
 import type { ReactNode } from "react";
 import { Image } from "lucide-react";
-import { useCompany } from "@/modules/market/hooks/use-company";
+import { useUser } from "@/hooks/useUser";
 
 interface AuthLayoutProps {
     children: ReactNode;
 }
 
 function CompanyAuthLayout({ children }: AuthLayoutProps) {
-    const { company, loadingCompany } = useCompany();
-    
-    if (loadingCompany) return null;
+    const { company, loading } = useUser();
+
+    if (loading) return null;
 
     return (
         <div className="grid min-h-screen lg:grid-cols-2">
@@ -26,11 +26,11 @@ function CompanyAuthLayout({ children }: AuthLayoutProps) {
                 </div>
             </div>
 
-            <div 
-                className="relative hidden lg:block overflow-hidden" 
+            <div
+                className="relative hidden lg:block overflow-hidden"
                 style={{
                     background: `linear-gradient(to bottom right, ${company?.color ?? 'var(--primary)'}40, ${company?.color ?? 'var(--primary)'}1a)`
-                }}    
+                }}
             />
         </div>
     );

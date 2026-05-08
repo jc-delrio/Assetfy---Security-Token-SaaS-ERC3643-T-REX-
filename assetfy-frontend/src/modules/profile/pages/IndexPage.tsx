@@ -4,11 +4,11 @@ import Account from "../components/partials/Account";
 import Portal from "../components/partials/Portal";
 import LogoutForm from "../forms/logout-form";
 import Identity from "../components/partials/Identity";
-import { useAuth } from "@/context/auth-context";
+import { useUser } from "@/hooks/useUser";
 
 export default function IndexPage() {
 
-    const { role, company } = useAuth();
+    const { role, company } = useUser();
 
     const companyTabs = [
         { value: "account", label: "Cuenta" },

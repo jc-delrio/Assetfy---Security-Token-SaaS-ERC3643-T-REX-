@@ -1,7 +1,7 @@
 import ProjectGridCard from "@/modules/projects/components/project-grid-card";
 import PageNavTools from "@/components/navigation/page-nav-tools";
 import { Loader2 } from "lucide-react";
-import type { Project } from "@/modules/projects/types/project";
+import type { Project } from "@/types/project";
 
 type ProjectListProps = {
     projects: Project[];
@@ -22,14 +22,14 @@ export default function ProjectsList({ projects, color, loading }: ProjectListPr
                     <div className="flex justify-center py-16">
                         <Loader2 className="animate-spin text-muted-foreground" />
                     </div>
-                ) : 
+                ) :
                     <div className="grid lg:grid-cols-4 md:grid-cols-2 grid-cols-1 gap-4 pb-6">
                         {projects.map((project) => (
                             <ProjectGridCard key={project.symbol} color={color} {...project} />
                         ))}
                     </div>
                 }
-            </div> 
+            </div>
         </div>
     )
 }

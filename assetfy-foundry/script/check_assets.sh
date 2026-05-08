@@ -1,31 +1,46 @@
 #!/bin/bash
+
+# Cargar variables de entorno desde .env
+if [ -f .env ]; then
+    export $(grep -v '^#' .env | xargs)
+fi
+
 CONTRACT=$1
 TOKEN=$2
-SLOT_BASE=$(cast index address $TOKEN 6)
+RPC=${RPC_URL}
 
-get_val() {
-    local offset=$1
-    local format_wei=$2
-    local slot=$(node -e "console.log('0x' + (BigInt('$SLOT_BASE') + ${offset}n).toString(16))")
-    local val=$(cast storage "$CONTRACT" "$slot")
-    if [ "$val" == "0x" ] || [ -z "$val" ]; then
+if [ -z "$CONTRACT" ] || [ -z "$TOKEN" ]; then
+    echo "Uso: ./script/check_assets.sh <CONTRACT_ADDRESS> <TOKEN_ADDRESS>"
+    exit 1
+fi
+
+echo "--- Consultando Assets en Sepolia ---"
+
+# Ejecutar cast call para obtener el struct Asset completo
+RESULT=$(cast call "$CONTRACT" "assets(address)(uint256,uint256,uint256,uint256,uint8,uint256,uint256,bool)" "$TOKEN" --rpc-url "$RPC")
+
+# Limpiar el resultado: quitar paréntesis, corchetes y separar por comas
+CLEAN_RESULT=$(echo "$RESULT" | tr -d '()[]' | tr ',' '\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+
+# Leer los valores línea a línea en un array
+mapfile -t ATTRS <<< "$CLEAN_RESULT"
+
+format_wei() {
+    local val=$1
+    if [ -z "$val" ] || [ "$val" == "0" ]; then
         echo "0"
     else
-        local dec=$(cast --to-dec "$val")
-        if [ "$format_wei" == "true" ]; then
-            node -e "console.log(Number(BigInt('$dec')) / 1e18)"
-        else
-            echo "$dec"
-        fi
+        # Usamos Number() para soportar notación científica (ej: 2.5e21)
+        node -e "console.log(Number('$val') / 1e18)"
     fi
 }
 
-echo "--- Evolución del Mapping Assets ---"
-echo "Price uint256:      $(get_val 0 true)"
-echo "Supply uint256:     $(get_val 1 true)"
-echo "Available uint256:  $(get_val 2 true)"
-echo "Funds uint256:      $(get_val 3 true)"
-echo "Status enum:        $(get_val 4)"
-echo "Min Inv uint256:    $(get_val 5 true)"
-echo "Max Inv uint256:    $(get_val 6 true)"
-echo "Rejects bool:       $(get_val 7)"
+echo "Price uint256:      ${ATTRS[0]}"
+echo "Supply uint256:     ${ATTRS[1]}"
+echo "Available uint256:  ${ATTRS[2]}"
+echo "Funds uint256:      ${ATTRS[3]}"
+echo "Status enum:        ${ATTRS[4]}"
+echo "Min Inv uint256:    ${ATTRS[5]}"
+echo "Max Inv uint256:    ${ATTRS[6]}"
+echo "Rejects bool:       ${ATTRS[7]}"
+

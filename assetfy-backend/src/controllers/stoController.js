@@ -1,5 +1,5 @@
 import { ethers } from "ethers";
-import { getCompanyStoContract } from '../services/blockchain.js';
+import { getCompanyStoContract, getInvestorContracts } from '../services/blockchain.js';
 import { supabase } from '../config/supabase.config.js';
 import { decodeContractError } from '../utils/customSTOErrors.js';
 
@@ -22,9 +22,9 @@ export const startFinancing = async (req, res) => {
         const tx = await stoContract.startFinancing(
             tokenAddress.toLowerCase(),
             ethers.parseUnits(price.toString(), 18),
-            ethers.parseUnits(supply.toString(), 18),
-            ethers.parseUnits(minInvestment.toString(), 18),
-            ethers.parseUnits(maxInvestment.toString(), 18),
+            supply,
+            minInvestment,
+            maxInvestment,
             allowRejects
         );
         console.log(`         ✅  Tx enviada — Hash: ${tx.hash}`);
@@ -196,14 +196,24 @@ export const endFinancing = async (req, res) => {
 
 export const invest = async (req, res) => {
     try {
-        const { companyId, tokenAddress, amount } = req.body;
+        const { companyId, userId, tokenAddress, amount, price } = req.body;
         console.log(`\n${'─'.repeat(60)}`);
         console.log(`  📈  INVEST — Token: ${tokenAddress}  |  Amount: ${amount}`);
         console.log(`${'─'.repeat(60)}`);
 
-        const { stoContract } = await getCompanyStoContract(companyId);
-        console.log(`  [1/2] 🚀  Enviando tx invest...`);
+        const { investorWalletAddress, stoContract, paymentTokenContract } = await getInvestorContracts(companyId, userId);
+
+        console.log(`  [INFO] 👤 Wallet ejecutora (SCA ZeroDev): ${investorWalletAddress}`);
+
+        const priceInWei = ethers.parseUnits(price.toString(), 18);
+        const totalToApprove = priceInWei * BigInt(amount);
+        console.log(`[1/3] 💰 Approve de tokens...`, totalToApprove.toString() + "wei a STO " + stoContract.target);
+        const approveTx = await paymentTokenContract.approve(stoContract.target, totalToApprove);
+        await approveTx.wait();
+
+        console.log(`  [2/3] 🚀  Enviando tx invest...`);
         const tx = await stoContract.invest(tokenAddress, amount);
+
         const receipt = await tx.wait();
         console.log(`         ✅  Confirmada — Hash: ${receipt.hash}`);
 
@@ -212,7 +222,15 @@ export const invest = async (req, res) => {
             .from('assets').select('id').eq('address', tokenAddress).single();
         if (assetError) throw assetError;
 
-        console.log(`  [2/2] 💾  Actualizando supply disponible en base de datos...`);
+        // Obtener financiación actual
+        const { data: financing, error: fetchFinancingError } = await supabase
+            .from('financing')
+            .select('id, available_supply')
+            .eq('asset_id', asset.id)
+            .single();
+        if (fetchFinancingError) throw fetchFinancingError;
+
+        console.log(`  [3/3] 💾  Actualizando supply disponible en base de datos...`);
         const { error: financingError } = await supabase
             .from('financing')
             .update({ available_supply: financing.available_supply - amount })

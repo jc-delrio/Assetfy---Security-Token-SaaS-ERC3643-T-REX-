@@ -1,0 +1,46 @@
+import { createContext, useState, useEffect, useCallback } from "react";
+import { getFinancings } from "@/services/supabase.service";
+import { useProjects } from "@/hooks/useProjects";
+import { type Financing } from "@/types/financing";
+
+export interface FinancingContextType {
+    financings: Financing[];
+    loading: boolean;
+    refreshFinancings: () => Promise<void>;
+}
+
+export const FinancingContext = createContext<FinancingContextType | undefined>(undefined);
+
+export function FinancingProvider({ children }: { children: React.ReactNode }) {
+    const { projects } = useProjects();
+    const [financings, setFinancings] = useState<Financing[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    const fetchFinancings = useCallback(async () => {
+        if (projects.length === 0) return;
+        setLoading(true);
+        try {
+            const data = await getFinancings(projects.map(p => p.id));
+            setFinancings(data);
+            console.log("Financings:", data);
+        } catch (error) {
+            console.error("Error fetching financings:", error);
+        } finally {
+            setLoading(false);
+        }
+    }, [projects]);
+
+    useEffect(() => {
+        fetchFinancings();
+    }, [fetchFinancings]);
+
+    const refreshFinancings = useCallback(async () => {
+        await fetchFinancings();
+    }, [fetchFinancings]);
+
+    return (
+        <FinancingContext.Provider value={{ financings, loading, refreshFinancings }}>
+            {children}
+        </FinancingContext.Provider>
+    );
+}
