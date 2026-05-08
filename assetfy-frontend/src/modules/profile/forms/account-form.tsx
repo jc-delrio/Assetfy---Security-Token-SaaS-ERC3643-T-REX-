@@ -18,7 +18,7 @@ import {
     SelectValue,
 } from "@/components/ui/select"
 
-import { updateUserEmail, updateUserPassword } from "@/services/supabase.service";
+import { updateCompanyAccount, updateUserEmail, updateUserPassword } from "@/services/supabase.service";
 import { updateInvestorAccount } from "@/services/contracts.service";
 
 type FormErrors = {
@@ -30,7 +30,7 @@ type FormErrors = {
 };
 
 export default function AccountForm() {
-    const { user, role, company, investor, refreshInvestor } = useUser();
+    const { user, role, company, investor, refreshCompany, refreshInvestor } = useUser();
 
     const [firstName, setFirstName] = useState("");
     const [lastName, setLastName] = useState("");
@@ -96,6 +96,9 @@ export default function AccountForm() {
             if (isInvestor && investor) {
                 await updateInvestorAccount(investor.id, firstName.trim(), lastName.trim());
                 await refreshInvestor();
+            } else if (company) {
+                await updateCompanyAccount(company.id, firstName.trim());
+                await refreshCompany();
             }
 
             if (email !== user?.email) {

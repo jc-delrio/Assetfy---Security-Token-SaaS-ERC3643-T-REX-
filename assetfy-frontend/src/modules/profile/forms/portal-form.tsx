@@ -2,7 +2,7 @@ import { useState, useEffect } from "react"
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Field, FieldGroup, FieldLabel, FieldDescription } from "@/components/ui/field";
+import { Field, FieldGroup, FieldLabel, FieldDescription, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Loader2, Trash2 } from "lucide-react";
 
@@ -11,8 +11,13 @@ import { updatePortal, checkPortalSlug } from "@/services/supabase.service";
 import type { Portal } from "@/types/portal";
 import slugify from "slugify";
 
+type FormErrors = {
+    portal?: string;
+    color?: string;
+};
+
 export default function PortalForm() {
-    const { company } = useUser();
+    const { company, refreshCompany } = useUser();
 
     const [portalData, setPortalData] = useState<Portal>({
         portal: "",
@@ -20,7 +25,7 @@ export default function PortalForm() {
         logo: "",
     });
     const [logoFile, setLogoFile] = useState<File | null>(null);
-    const [slugError, setSlugError] = useState<string | null>(null);
+    const [errors, setErrors] = useState<FormErrors>({});
     const [loading, setLoading] = useState(false);
     const [portalRaw, setPortalRaw] = useState("");
 
@@ -39,7 +44,7 @@ export default function PortalForm() {
         setPortalRaw(raw);
         const slugified = slugify(raw, { lower: true, strict: true });
         setPortalData({ ...portalData, portal: slugified });
-        setSlugError(null);
+        setErrors({ ...errors, portal: undefined });
     };
 
     const handleRemoveLogo = () => {
@@ -47,19 +52,39 @@ export default function PortalForm() {
         setLogoFile(null);
     };
 
+    const validate = (): boolean => {
+        const newErrors: FormErrors = {};
+
+        if (!portalData.portal.trim()) {
+            newErrors.portal = "El nombre del portal es obligatorio";
+        } else if (portalData.portal.length < 3) {
+            newErrors.portal = "El nombre del portal debe tener al menos 3 caracteres";
+        }
+
+        if (!portalData.color) {
+            newErrors.color = "El color principal es obligatorio";
+        }
+
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+    };
+
     const handleUpdatePortal = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+        if (!validate()) return;
+
         setLoading(true);
 
         try {
             const isUnique = await checkPortalSlug(portalData.portal, company?.id ?? "");
             if (!isUnique) {
-                setSlugError("Este portal ya está en uso, elige otro nombre.");
+                setErrors({ ...errors, portal: "Este portal ya está en uso, elige otro nombre." });
                 setLoading(false);
                 return;
             }
 
             await updatePortal(portalData, logoFile);
+            await refreshCompany();
             toast.success("Portal actualizado con éxito");
         } catch (error) {
             toast.error("Error al actualizar el portal");
@@ -82,9 +107,7 @@ export default function PortalForm() {
                         value={portalRaw}
                         onChange={handlePortalChange}
                     />
-                    {slugError && (
-                        <FieldDescription className="text-destructive">{slugError}</FieldDescription>
-                    )}
+                    {errors.portal && <FieldError>{errors.portal}</FieldError>}
                 </Field>
 
                 <Field className="md:col-span-6 col-span-12">
@@ -94,8 +117,12 @@ export default function PortalForm() {
                         type="color"
                         focusColor={company?.color}
                         value={portalData.color}
-                        onChange={(e) => setPortalData({ ...portalData, color: e.target.value })}
+                        onChange={(e) => {
+                            setPortalData({ ...portalData, color: e.target.value });
+                            setErrors({ ...errors, color: undefined });
+                        }}
                     />
+                    {errors.color && <FieldError>{errors.color}</FieldError>}
                 </Field>
 
                 <Field className="md:col-span-6 col-span-12">

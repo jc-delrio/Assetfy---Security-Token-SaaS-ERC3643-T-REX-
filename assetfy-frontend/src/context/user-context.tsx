@@ -12,6 +12,7 @@ export type UserContextType = {
     company: Company | null;
     investor: Investor | null;
     loading: boolean;
+    refreshCompany: () => Promise<void>;
     refreshInvestor: () => Promise<void>;
 };
 
@@ -81,6 +82,18 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         return () => subscription.unsubscribe();
     }, []);
 
+    const refreshCompany = useCallback(async () => {
+        if (!user) return;
+        try {
+            const companyId = role === "investor" ? investor?.company_id : user.id;
+            if (!companyId) return;
+            const companyData = await getCompany(companyId);
+            setCompany(companyData);
+        } catch (error) {
+            console.error("Error refreshing company data:", error);
+        }
+    }, [user, role, investor]);
+
     const refreshInvestor = useCallback(async () => {
         if (!user || role !== "investor") return;
         try {
@@ -92,7 +105,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     }, [user, role]);
 
     return (
-        <UserContext.Provider value={{ user, role, company, investor, loading, refreshInvestor }}>
+        <UserContext.Provider value={{ user, role, company, investor, loading, refreshCompany, refreshInvestor }}>
             {children}
         </UserContext.Provider>
     );
