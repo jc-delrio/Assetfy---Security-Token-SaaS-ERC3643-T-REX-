@@ -1,14 +1,14 @@
 import type { RouteObject } from "react-router-dom";
-import Error404Page from "@/modules/error/pages/Error404Page";
-import Error401Page from "@/modules/error/pages/Error401Page";
+import NotFoundPage from "@/modules/error/pages/NotFoundPage";
+import NotAuthorizedPage from "@/modules/error/pages/NotAuthorizedPage";
 
 export const errorRoutes: RouteObject[] = [
     {
         path: "/not-found",
-        element: <Error404Page />
+        element: <NotFoundPage />
     },
     {
         path: "/not-authorized",
-        element: <Error401Page />
+        element: <NotAuthorizedPage />
     },
 ];

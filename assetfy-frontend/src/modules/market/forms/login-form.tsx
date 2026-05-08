@@ -11,22 +11,22 @@ import { Input } from "@/components/ui/input"
 import { signInUser } from "@/services/supabase.service"
 import { useNavigate } from "react-router-dom"
 import { Loader2 } from "lucide-react"
-import { useUser } from "@/hooks/useUser"
 
 type LoginFormProps = React.ComponentProps<"form"> & {
     color?: string;
+    portal?: string;
 };
 
 export function LoginForm({
     className,
     color,
+    portal,
     ...props
 }: LoginFormProps) {
     const navigate = useNavigate();
     const [authData, setAuthData] = useState({ email: "", password: "" })
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
-    const { company } = useUser();
 
     const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
         setError("");
@@ -88,7 +88,7 @@ export function LoginForm({
                 </Field>
 
                 <FieldDescription className="px-6 text-center">
-                    ¿Aún no tienes una cuenta? <a href={`/company/${company?.portal}/register`}
+                    ¿Aún no tienes una cuenta? <a href={`/company/${portal}/register`}
                         style={{
                             color: `${color ?? 'var(--foreground)'}`
                         }}

@@ -6,24 +6,21 @@ import { projectTypeMap } from "../utils/project-type";
 import { formatCurrency, formatNumber, formatPercentage } from "@/utils/format-number";
 import type { Project } from "../../../types/project";
 import { Link } from "react-router-dom";
-import { useUser } from "@/hooks/useUser";
 
 type ProjectGridProps = Project & {
     color?: string;
+    portal?: string;
 };
 
 export default function ProjectGridCard({
     color,
+    portal,
     name,
     symbol,
     type,
     profitability,
     status
 }: ProjectGridProps) {
-    const { company, loading } = useUser();
-
-    if (loading) return null;
-
     return (
         <Card className="rounded-xl">
             <CardHeader>
@@ -65,17 +62,19 @@ export default function ProjectGridCard({
                             <p className="font-medium">{formatPercentage(profitability)}</p>
                         </div>
                     </div>
-                    <Link to={`/company/${company?.portal}/login`}>
-                        <Button
-                            className="w-full"
-                            focusColor={color}
-                            style={{
-                                background: `${color ?? 'var(--foreground)'}`
-                            }}
-                        >
-                            Ver proyecto
-                        </Button>
-                    </Link>
+                    {portal && (
+                        <Link to={`/company/${portal}/login`}>
+                            <Button
+                                className="w-full"
+                                focusColor={color}
+                                style={{
+                                    background: `${color ?? 'var(--foreground)'}`
+                                }}
+                            >
+                                Ver proyecto
+                            </Button>
+                        </Link>
+                    )}
                 </div>
             </CardContent>
         </Card>

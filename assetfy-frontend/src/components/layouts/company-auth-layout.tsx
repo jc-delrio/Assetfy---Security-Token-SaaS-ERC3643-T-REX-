@@ -1,16 +1,13 @@
 import type { ReactNode } from "react";
 import { Image } from "lucide-react";
-import { useUser } from "@/hooks/useUser";
+import type { Company } from "@/types/company";
 
 interface AuthLayoutProps {
     children: ReactNode;
+    company?: Company | null;
 }
 
-function CompanyAuthLayout({ children }: AuthLayoutProps) {
-    const { company, loading } = useUser();
-
-    if (loading) return null;
-
+function CompanyAuthLayout({ children, company }: AuthLayoutProps) {
     return (
         <div className="grid min-h-screen lg:grid-cols-2">
             <div className="flex flex-col gap-4 p-6 md:p-10">

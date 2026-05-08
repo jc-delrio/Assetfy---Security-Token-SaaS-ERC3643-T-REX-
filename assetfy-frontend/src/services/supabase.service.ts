@@ -58,9 +58,9 @@ export const getUser = async (): Promise<User> => {
     return user;
 }
 
-export const onAuthStateChange = (callback: (user: User | null) => void) => {
-    return supabase.auth.onAuthStateChange((_event, session) => {
-        callback(session?.user ?? null);
+export const onAuthStateChange = (callback: (user: User | null, event: string) => void) => {
+    return supabase.auth.onAuthStateChange((event, session) => {
+        callback(session?.user ?? null, event);
     });
 };
 
@@ -193,6 +193,33 @@ export const checkPortalSlug = async (portal: string, companyId: string): Promis
 
     if (error) throw new Error(error.message);
     return data === null;
+};
+
+export const getCompanyByPortal = async (portal: string): Promise<Company> => {
+    const { data, error } = await supabase
+        .from("companies")
+        .select("id, name, country, portal, color, logo, wallet")
+        .eq("portal", portal)
+        .single();
+
+    if (error) throw new Error(error.message);
+    return data as Company;
+};
+
+export const getProjectsByCompanyId = async (companyId: string, statusFilter?: string[]): Promise<Project[]> => {
+    let query = supabase
+        .from("assets")
+        .select("*")
+        .eq("company_id", companyId);
+
+    if (statusFilter && statusFilter.length > 0) {
+        query = query.in("status", statusFilter);
+    }
+
+    const { data, error } = await query;
+
+    if (error) throw new Error(error.message);
+    return data as Project[];
 };
 
 export const updateCompanyAccount = async (companyId: string, name: string) => {
