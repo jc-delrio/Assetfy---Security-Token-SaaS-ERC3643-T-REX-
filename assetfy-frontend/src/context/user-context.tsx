@@ -26,7 +26,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     const [loading, setLoading] = useState(true);
 
     const initialized = useRef(false);
-    const lastUserProcessed = useRef<string | null>(null);
+    const lastUserProcessed = useRef<string | null | undefined>(undefined);
 
     useEffect(() => {
         if (initialized.current) return;
@@ -75,7 +75,16 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
             }
         };
 
-        const { data: { subscription } } = onAuthStateChange((user) => {
+        const { data: { subscription } } = onAuthStateChange((user, event) => {
+            if (event === "SIGNED_OUT") {
+                setUser(null);
+                setRole(null);
+                setCompany(null);
+                setInvestor(null);
+                setLoading(true);
+                lastUserProcessed.current = null;
+                return;
+            }
             loadUserData(user);
         });
 

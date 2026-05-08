@@ -6,10 +6,11 @@ import type { Project } from "@/types/project";
 type ProjectListProps = {
     projects: Project[];
     color?: string;
+    portal?: string;
     loading: boolean;
 };
 
-export default function ProjectsList({ projects, color, loading }: ProjectListProps) {
+export default function ProjectsList({ projects, color, portal, loading }: ProjectListProps) {
     return (
         <div className="flex justify-center flex-1">
             <div className="w-full max-w-7xl flex flex-col gap-6 p-6">
@@ -25,7 +26,7 @@ export default function ProjectsList({ projects, color, loading }: ProjectListPr
                 ) :
                     <div className="grid lg:grid-cols-4 md:grid-cols-2 grid-cols-1 gap-4 pb-6">
                         {projects.map((project) => (
-                            <ProjectGridCard key={project.symbol} color={color} {...project} />
+                            <ProjectGridCard key={project.symbol} color={color} portal={portal} {...project} />
                         ))}
                     </div>
                 }

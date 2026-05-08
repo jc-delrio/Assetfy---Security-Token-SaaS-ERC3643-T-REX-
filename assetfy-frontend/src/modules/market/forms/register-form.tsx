@@ -19,8 +19,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select"
-import { useUser } from "@/hooks/useUser";
 import { useNavigate } from "react-router-dom"
+import type { Company } from "@/types/company";
 
 type InvestorData = {
     first_name: string;
@@ -43,11 +43,13 @@ const LOADING_STEPS = [
 
 type RegisterFormProps = React.ComponentProps<"form"> & {
     color?: string;
+    company?: Company | null;
 };
 
 export function RegisterForm({
     className,
     color,
+    company,
     ...props
 }: RegisterFormProps) {
     const [step, setStep] = useState(1)
@@ -57,7 +59,6 @@ export function RegisterForm({
         email: "",
         password: ""
     })
-    const { company, loading } = useUser();
     const [investorData, setInvestorData] = useState<InvestorData>({
         first_name: "",
         last_name: "",
@@ -111,8 +112,6 @@ export function RegisterForm({
             alert("Error al registrar al inversor en el backend");
         }
     }
-
-    if (loading) return null;
 
     return (
         <form className={cn("flex flex-col gap-6", className)} {...props} onSubmit={handleSignup}>

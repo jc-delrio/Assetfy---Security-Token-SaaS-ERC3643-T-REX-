@@ -4,7 +4,7 @@ import IndexPage from "@/modules/portfolio/pages/IndexPage";
 
 export const portfolioRoutes: RouteObject[] = [
     {
-        element: <ProtectedRoute />,
+        element: <ProtectedRoute allowedRoles={["investor"]} />,
         children: [
             { path: "/portfolio", element: <IndexPage /> },
         ]

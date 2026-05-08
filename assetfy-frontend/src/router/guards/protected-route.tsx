@@ -10,7 +10,7 @@ export default function ProtectedRoute({ allowedRoles }: Props) {
 
     if (loading) return null;
     if (!user) return <Navigate to="/" replace />;
-    if (allowedRoles && (!role || !allowedRoles.includes(role))) return <Navigate to="/401" replace />;
+    if (allowedRoles && (!role || !allowedRoles.includes(role))) return <Navigate to="/not-authorized" replace />;
 
     return <Outlet />;
 }
