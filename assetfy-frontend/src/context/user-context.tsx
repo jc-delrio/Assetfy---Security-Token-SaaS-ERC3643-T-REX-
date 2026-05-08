@@ -1,5 +1,5 @@
 import { createContext, useState, useEffect, useRef } from "react";
-import { getUser, getCompany, getInvestor, onAuthStateChange } from "@/services/supabase.service";
+import { getCompany, getInvestor, onAuthStateChange } from "@/services/supabase.service";
 import type { User } from "@supabase/supabase-js";
 import type { Company } from "@/types/company";
 import type { Investor } from "@/types/investor";

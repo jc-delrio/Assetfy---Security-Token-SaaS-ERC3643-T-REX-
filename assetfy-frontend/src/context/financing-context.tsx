@@ -1,7 +1,7 @@
 import { createContext, useState, useEffect, useCallback } from "react";
 import { getFinancings } from "@/services/supabase.service";
 import { useProjects } from "@/hooks/useProjects";
-import { type Financing } from "@/types/financing";
+import type { Financing } from "@/types/financing";
 
 export interface FinancingContextType {
     financings: Financing[];
