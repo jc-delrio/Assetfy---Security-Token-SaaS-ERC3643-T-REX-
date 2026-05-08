@@ -1,9 +1,12 @@
+import { useState, useEffect } from "react"
+
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+
 import { useUser } from "@/hooks/useUser";
-import { useState, useEffect } from "react"
 import type { Account } from "@/types/account";
+
 import {
     Select,
     SelectContent,

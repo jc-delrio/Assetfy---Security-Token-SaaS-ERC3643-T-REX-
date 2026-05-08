@@ -17,7 +17,7 @@ export type UserContextType = {
 export const UserContext = createContext<UserContextType | null>(null);
 
 export function UserProvider({ children }: { children: React.ReactNode }) {
-    const [user, setAuth] = useState<User | null>(null);
+    const [user, setUser] = useState<User | null>(null);
     const [role, setRole] = useState<Role | null>(null);
     const [company, setCompany] = useState<Company | null>(null);
     const [investor, setInvestor] = useState<Investor | null>(null);
@@ -37,7 +37,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
             lastUserProcessed.current = currentId;
             // Si no hay usuario, limpiamos
             if (!currentUser) {
-                setAuth(null);
+                setUser(null);
                 setRole(null);
                 setCompany(null);
                 setInvestor(null);
@@ -45,7 +45,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
                 return;
             }
             // Si hay usuario, cargamos datos
-            setAuth(currentUser);
+            setUser(currentUser);
             const currentRole = currentUser.user_metadata.role as Role;
             setRole(currentRole);
             console.log("Current user:", currentUser.id);

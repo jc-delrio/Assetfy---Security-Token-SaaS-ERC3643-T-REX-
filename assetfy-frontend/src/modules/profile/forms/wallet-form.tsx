@@ -2,12 +2,12 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { SquareArrowUpRight } from "lucide-react";
-import { useAuth } from "@/context/auth-context";
-import type { Wallet } from "../types/wallet";
+import { useUser } from "@/hooks/useUser";
+import type { Wallet } from "@/types/wallet";
 import { useState, useEffect } from "react";
 
 export default function WalletForm() {
-    const { company } = useAuth();
+    const { company } = useUser();
 
     const [walletData, setWalletData] = useState<Wallet>({
         wallet: "",

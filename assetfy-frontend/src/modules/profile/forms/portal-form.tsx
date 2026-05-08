@@ -1,12 +1,14 @@
+import { useState, useEffect } from "react"
+import { toast } from "sonner";
+
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel, FieldDescription } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { useUser } from "@/hooks/useUser";
 import { Loader2, Trash2 } from "lucide-react";
-import { useState, useEffect } from "react"
-import { toast } from "sonner";
+
+import { useUser } from "@/hooks/useUser";
 import { updatePortal, checkPortalSlug } from "@/services/supabase.service";
-import type { Portal } from "../../../types/portal";
+import type { Portal } from "@/types/portal";
 import slugify from "slugify";
 
 export default function PortalForm() {

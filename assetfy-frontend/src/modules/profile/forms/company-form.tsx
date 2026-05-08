@@ -1,7 +1,8 @@
+import { useUser } from "@/hooks/useUser";
+
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { useUser } from "@/hooks/useUser";
 
 export default function CompanyForm() {
     const { company } = useUser();
