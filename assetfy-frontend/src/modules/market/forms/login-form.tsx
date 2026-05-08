@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input"
 import { signInUser } from "@/services/supabase.service"
 import { useNavigate } from "react-router-dom"
 import { Loader2 } from "lucide-react"
+import { usePortalCompany } from "@/hooks/usePortalCompany"
 
 type LoginFormProps = React.ComponentProps<"form"> & {
     color?: string;
@@ -27,6 +28,7 @@ export function LoginForm({
     const [authData, setAuthData] = useState({ email: "", password: "" })
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    const { company } = usePortalCompany();
 
     const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
         setError("");

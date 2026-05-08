@@ -1,7 +1,8 @@
 import { ethers } from 'ethers';
 import fs from 'fs';
 import { encryptPrivateKey } from '../utils/crypto.js';
-import { generateNewKey, getEthersSigner } from '../services/account.service.ts';
+import { generateNewKey, getEthersSigner } from '../services/account.service.js';
+import { deployAndSetupIdentity } from '../services/contract.service.js';
 import { supabase } from '../config/supabase.config.js';
 import slugify from 'slugify';
 import dotenv from 'dotenv';
@@ -19,41 +20,37 @@ export const registerCompany = async (req, res) => {
         console.log(`${'═'.repeat(60)}`);
         console.log(`  🏷️   Nombre  : ${companyData.company}`);
         console.log(`  🆔  ID      : ${companyData.id}`);
-        console.log(`  🌍  País    : ${companyData.country}`);
-        console.log(`${'─'.repeat(60)}`);
 
         // 1. Crear Wallet Empresa
-        console.log(`  [1/4] 🔑  Generando clave privada (EOA)...`);
+        console.log(`  [1/5] 🔑  Generando clave privada (EOA)...`);
         const eoaPrivateKey = await generateNewKey();
-        console.log(`         ✅  Private Key generada: ${eoaPrivateKey.slice(0, 8)}...${eoaPrivateKey.slice(-6)}`);
-        console.log(`${'─'.repeat(60)}`);
-
-        // Wallet de la Plataforma (EOA) para el despliegue de STO
-        const platformProvider = new ethers.JsonRpcProvider(process.env.RPC_URL);
-        const platformSigner = new ethers.Wallet(process.env.PLATFORM_PK, platformProvider);
-        const platformAddress = await platformSigner.getAddress();
-
-        const artifactJson = fs.readFileSync("./abis/CompanySTO.json", "utf8");
-        const artifact = JSON.parse(artifactJson);
-
-        console.log(`  [2/4] 📬  Derivando dirección de cuenta...`);
+        console.log(`         ✅  Private Key generada.`);
+        
+        console.log(`  [2/5] 📬  Derivando dirección de cuenta...`);
         const companySigner = await getEthersSigner(eoaPrivateKey);
         const companyAddress = await companySigner.getAddress();
         console.log(`         ✅  Company Wallet : ${companyAddress}`);
-        console.log(`         ℹ️   Platform Addr  : ${platformAddress}`);
-        console.log(`${'─'.repeat(60)}`);
+
+        // 2. Desplegar Identidad ONCHAINID (Sovereign) para la Compañía
+        console.log(`  [3/5] 🛡️  Configurando identidad T-REX de la empresa...`);
+        const identityAddress = await deployAndSetupIdentity(companyAddress);
+        console.log(`         ✅  Identity : ${identityAddress}`);
 
         // 3. Desplegar Contrato STO
-        console.log(`  [3/4] 📜  Desplegando contrato STO...`);
+        console.log(`  [4/5] 📜  Desplegando contrato STO...`);
+        const platformProvider = new ethers.JsonRpcProvider(process.env.RPC_URL);
+        const platformSigner = new ethers.Wallet(process.env.PLATFORM_PK, platformProvider);
+        const artifactJson = fs.readFileSync("./abis/CompanySTO.json", "utf8");
+        const artifact = JSON.parse(artifactJson);
+
         const factory = new ethers.ContractFactory(artifact.abi, artifact.bytecode.object || artifact.bytecode, platformSigner);
-        const stoContract = await factory.deploy(platformAddress, companyAddress, EURD_ADDRESS, { gasLimit: 6000000 });
+        const stoContract = await factory.deploy(platformSigner.address, companyAddress, EURD_ADDRESS, { gasLimit: 6000000 });
         await stoContract.waitForDeployment();
         const stoAddress = await stoContract.getAddress();
         console.log(`         ✅  STO desplegado  : ${stoAddress}`);
-        console.log(`${'─'.repeat(60)}`);
 
         // 4. Guardar en Supabase
-        console.log(`  [4/4] 💾  Guardando empresa en base de datos...`);
+        console.log(`  [5/5] 💾  Guardando en base de datos...`);
         let logoUrl = null;
         if (logoFile) {
             const fileName = `${companyData.id}-logo`;
@@ -81,32 +78,36 @@ export const registerCompany = async (req, res) => {
                 country: companyData.country,
                 portal: slugify(companyData.company, {
                     lower: true,
-                    strict: true  
+                    strict: true
                 }),
                 color: "#62A885",
                 logo: logoUrl,
                 wallet: companyAddress,
+                identity_address: identityAddress,
                 encrypted_pk: encryptedPK,
                 sto_address: stoAddress
             }])
             .select();
 
         if (error) throw new Error(`Fallo en Supabase: ${error.message}`);
-        console.log(`         ✅  Empresa guardada  — DB ID: ${data[0].id}`);
+        
         console.log(`${'═'.repeat(60)}`);
         console.log(`  🎉  REGISTRO COMPLETADO: ${companyData.company}`);
-        console.log(`      Wallet : ${companyAddress}`);
-        console.log(`      STO    : ${stoAddress}`);
+        console.log(`      Wallet   : ${companyAddress}`);
+        console.log(`      Identity : ${identityAddress}`);
+        console.log(`      STO      : ${stoAddress}`);
         console.log(`${'═'.repeat(60)}\n`);
 
         res.json({
             success: true,
             companyId: data[0].id,
             companyWallet: companyAddress,
+            identityAddress: identityAddress,
             stoAddress: stoAddress
         });
 
     } catch (error) {
+        console.error("  ❌ Error en registro:", error);
         res.status(500).json({ error: error.message });
     }
 };

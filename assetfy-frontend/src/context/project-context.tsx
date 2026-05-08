@@ -22,7 +22,7 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
         try {
             const data = await getProjects(company.id);
             setProjects(data);
-            console.log("Projects:", data);
+            console.log("Projects updated:", data);
         } catch (error) {
             console.error("Error fetching projects:", error);
         } finally {
@@ -30,6 +30,7 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
         }
     }, [company]);
 
+    // Carga inicial
     useEffect(() => {
         fetchProjects();
     }, [fetchProjects]);

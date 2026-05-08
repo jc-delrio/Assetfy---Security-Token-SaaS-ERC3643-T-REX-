@@ -5,6 +5,7 @@ export type Financing = {
     total_supply: number;
     available_supply: number;
     price: number;
+    funds: number;
     min_invest: number;
     max_invest: number;
     allow_rejects: boolean;

@@ -29,6 +29,8 @@ import { toast } from "sonner";
 import type { Project } from "@/types/project";
 import type { Financing } from "@/types/financing";
 import type { Company } from "@/types/company";
+import { useProjects } from "@/hooks/useProjects";
+import { useFinancings } from "@/hooks/useFinancings";
 
 interface ActionFinancingCompanyFormProps {
     userId: string;
@@ -38,6 +40,8 @@ interface ActionFinancingCompanyFormProps {
 }
 
 export function ActionFinancingCompanyForm({ userId, company, project, financing }: ActionFinancingCompanyFormProps) {
+    const { refreshProjects } = useProjects();
+    const { refreshFinancings } = useFinancings();
 
     const [amount, setAmount] = useState(0);
     const [price, setPrice] = useState(0);
@@ -48,10 +52,19 @@ export function ActionFinancingCompanyForm({ userId, company, project, financing
     const [waiting, setWaiting] = useState(false);
 
     useEffect(() => {
-        if (isOpen && financing) {
+        if (!financing) {
+            setAmount(0);
+            setPrice(0);
+            setMinInvestment(0);
+            setMaxInvestment(0);
+        }
+
+        if (isOpen) {
             console.log("*******************************");
             console.log("Proyecto seleccionado: ", project);
-            console.log("Financiacion seleccionada: ", financing);
+            if (financing) {
+                console.log("Financiacion seleccionada: ", financing);
+            }
         }
     }, [financing, isOpen]);
 
@@ -61,6 +74,9 @@ export function ActionFinancingCompanyForm({ userId, company, project, financing
 
         if (result) {
             toast.success("Financiación iniciada correctamente");
+            await refreshProjects();
+            await refreshFinancings();
+            setIsOpen(false);
         } else {
             toast.error("Error al iniciar la financiación");
         }
@@ -73,6 +89,9 @@ export function ActionFinancingCompanyForm({ userId, company, project, financing
 
         if (result) {
             toast.success("Financiación completada correctamente");
+            await refreshProjects();
+            await refreshFinancings();
+            setIsOpen(false);
         } else {
             toast.error("Error al completar la financiación");
         }
@@ -85,6 +104,9 @@ export function ActionFinancingCompanyForm({ userId, company, project, financing
 
         if (result) {
             toast.success("Financiación cancelada correctamente");
+            await refreshProjects();
+            await refreshFinancings();
+            setIsOpen(false);
         } else {
             toast.error("Error al cancelar la financiación");
         }
@@ -97,6 +119,9 @@ export function ActionFinancingCompanyForm({ userId, company, project, financing
 
         if (result) {
             toast.success("Financiación finalizada correctamente");
+            await refreshProjects();
+            await refreshFinancings();
+            setIsOpen(false);
         } else {
             toast.error("Error al finalizar la financiación");
         }
@@ -109,6 +134,9 @@ export function ActionFinancingCompanyForm({ userId, company, project, financing
 
         if (result) {
             toast.success("Financiación pausada correctamente");
+            await refreshProjects();
+            await refreshFinancings();
+            setIsOpen(false);
         } else {
             toast.error("Error al pausar la financiación");
         }
@@ -121,13 +149,16 @@ export function ActionFinancingCompanyForm({ userId, company, project, financing
 
         if (result) {
             toast.success("Financiación reanudada correctamente");
+            await refreshProjects();
+            await refreshFinancings();
+            setIsOpen(false);
         } else {
             toast.error("Error al reanudar la financiación");
         }
         setWaiting(false);
     }
 
-    const isFinancingDisabled = !["draft", "active", "financing"].includes(project.status) || financing.available_supply > 0;
+    const isFinancingDisabled = !["draft", "completed"].includes(project.status);
     return (
         <DropdownMenu onOpenChange={setIsOpen}>
             <DropdownMenuTrigger asChild>
@@ -261,7 +292,37 @@ export function ActionFinancingCompanyForm({ userId, company, project, financing
                         </DialogContent>
                     </Dialog>
 
-                    {/* Close */}
+                    {/* Complete phase */}
+                    <Dialog>
+                        <DialogTrigger asChild disabled={!["draft", "active", "financing", "paused"].includes(project.status)}>
+                            <DropdownMenuItem
+                                disabled={!["active", "financing"].includes(project.status)}
+                                onSelect={(e) => e.preventDefault()}
+                            >
+                                <SquareCheckBig />
+                                Completar fase
+                            </DropdownMenuItem>
+                        </DialogTrigger>
+
+                        <DialogContent>
+                            <DialogHeader className="p-3">
+                                <DialogTitle>
+                                    Completar fase
+                                </DialogTitle>
+                                <DialogDescription>
+                                    Al completar la fase comunicarás a tus inversores la finalización de la misma.
+                                </DialogDescription>
+                            </DialogHeader>
+                            <DialogFooter className="p-3">
+                                <DialogClose asChild>
+                                    <Button variant={"outline"}>Cancelar</Button>
+                                </DialogClose>
+                                <Button focusColor={company?.color} onClick={handleCompleteFinancing}>Sí, completar</Button>
+                            </DialogFooter>
+                        </DialogContent>
+                    </Dialog>
+
+                    {/* End */}
                     <Dialog>
                         <DialogTrigger asChild disabled={!["draft", "active", "financing", "paused"].includes(project.status)}>
                             <DropdownMenuItem

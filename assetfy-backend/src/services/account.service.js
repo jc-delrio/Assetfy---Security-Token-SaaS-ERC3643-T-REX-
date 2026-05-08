@@ -11,13 +11,15 @@ export async function generateNewKey() {
   return generatePrivateKey();
 }
 
-// Obtener el Signer 
-export async function getEthersSigner(privateKey: string) {
+/**
+ * @notice Obtiene el signer de Ethers de una cuenta ZeroDev
+ */
+export async function getEthersSigner(privateKey) {
   try {
     const entryPoint = getEntryPoint("0.7");
     const kernelVersion = KERNEL_V3_1;
 
-    const signer = privateKeyToAccount(privateKey as `0x${string}`);
+    const signer = privateKeyToAccount(privateKey);
 
     const publicClient = createPublicClient({
       chain: CONFIG.CHAIN,
@@ -46,7 +48,7 @@ export async function getEthersSigner(privateKey: string) {
       chain: CONFIG.CHAIN,
       bundlerTransport: http(CONFIG.BUNDLER_RPC),
       paymaster: {
-        getPaymasterData: (userOp: any) => {
+        getPaymasterData: (userOp) => {
           return paymasterClient.sponsorUserOperation({
             userOperation: userOp,
           });

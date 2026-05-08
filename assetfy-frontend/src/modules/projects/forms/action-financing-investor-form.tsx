@@ -4,10 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Eye, Coins, X, EllipsisVertical } from "lucide-react";
 import { Link } from "react-router-dom";
+import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import { invest } from "@/services/contracts.service";
 import type { Project } from "@/types/project";
 import type { Financing } from "@/types/financing";
+import { useFinancings } from "@/hooks/useFinancings";
 
 interface ActionFinancingInvestorFormProps {
     companyId: string;
@@ -17,15 +19,18 @@ interface ActionFinancingInvestorFormProps {
 }
 
 export function ActionFinancingInvestorForm({ companyId, userId, project, financing }: ActionFinancingInvestorFormProps) {
+    const { refreshFinancings } = useFinancings();
 
     const [amount, setAmount] = useState("0");
     const [isOpen, setIsOpen] = useState(false);
 
     useEffect(() => {
-        if (isOpen && financing) {
+        if (isOpen) {
             console.log("*******************************");
             console.log("Proyecto seleccionado: ", project);
-            console.log("Financiacion seleccionada: ", financing);
+            if (financing) {
+                console.log("Financiacion seleccionada: ", financing);
+            }
         }
     }, [financing, isOpen]);
 
@@ -34,9 +39,17 @@ export function ActionFinancingInvestorForm({ companyId, userId, project, financ
             return;
         }
         try {
-            await invest(companyId, userId, project.address, parseInt(amount), financing.price);
+            const { result } = await invest(companyId, userId, project.address, parseInt(amount), financing.price);
+            if (result) {
+                toast.success("Inversión realizada correctamente");
+                await refreshFinancings();
+                setIsOpen(false);
+            } else {
+                toast.error("Error al realizar la inversión");
+            }
         } catch (error) {
             console.error("Error al realizar la inversión:", error);
+            toast.error("Error al realizar la inversión");
         }
     }
 

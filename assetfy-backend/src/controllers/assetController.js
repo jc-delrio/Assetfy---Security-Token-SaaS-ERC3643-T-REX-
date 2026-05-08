@@ -1,8 +1,7 @@
 import { ethers } from 'ethers';
 import fs from 'fs';
-import { provider } from '../services/blockchain.js';
+import { provider, getCompanyStoContract, getPlatformIdentity } from '../services/contract.service.js';
 import { supabase } from '../config/supabase.config.js';
-import { getCompanyStoContract } from '../services/blockchain.js';
 import dotenv from 'dotenv';
 dotenv.config();
 
@@ -25,8 +24,10 @@ export const registerAsset = async (req, res) => {
         console.log(`  🔧  Plataforma: ${PLATFORM_ADDRESS}`);
         console.log(`${'─'.repeat(60)}`);
 
-        // Obtenemos el Smart Account Signer de la empresa
+        // Obtenemos el Smart Account Signer de la empresa y su identidad
+        const { data: companyDB } = await supabase.from('companies').select('identity_address').eq('id', companyID).single();
         const { stoContract, companyWalletAddress } = await getCompanyStoContract(companyID);
+        const companyIdentity = companyDB?.identity_address || ethers.ZeroAddress;
 
         // 1. Instanciamos el TREX Factory
         const factoryArtifact = JSON.parse(fs.readFileSync("./abis/TREXFactory.json", "utf8"));
@@ -39,16 +40,18 @@ export const registerAsset = async (req, res) => {
             symbol: assetData.symbol,
             decimals: 18,
             irs: ethers.ZeroAddress,
-            ONCHAINID: ethers.ZeroAddress,
+            ONCHAINID: companyIdentity,
             irAgents: [companyWalletAddress],
             tokenAgents: [await stoContract.getAddress()],
             complianceModules: [],
             complianceSettings: [],
         };
 
+        const platformIdentity = await getPlatformIdentity();
+
         const claimDetails = {
             claimTopics: [1],
-            issuers: [PLATFORM_ADDRESS],
+            issuers: [platformIdentity],
             issuerClaims: [[1]]
         };
 

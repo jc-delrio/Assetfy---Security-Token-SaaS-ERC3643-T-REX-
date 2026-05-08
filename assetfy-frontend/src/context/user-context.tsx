@@ -1,5 +1,5 @@
 import { createContext, useState, useEffect, useRef, useCallback } from "react";
-import { getCompany, getInvestor, onAuthStateChange } from "@/services/supabase.service";
+import { getCompany, getInvestor, onAuthStateChange, supabase } from "@/services/supabase.service";
 import type { User } from "@supabase/supabase-js";
 import type { Company } from "@/types/company";
 import type { Investor } from "@/types/investor";
@@ -35,8 +35,12 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         const loadUserData = async (currentUser: User | null) => {
             const currentId = currentUser?.id || null;
 
-            if (lastUserProcessed.current === currentId) return;
+            if (lastUserProcessed.current === currentId) {
+                setLoading(false); // Ensure loading is false even if already processed
+                return;
+            }
             lastUserProcessed.current = currentId;
+
             // Si no hay usuario, limpiamos
             if (!currentUser) {
                 setUser(null);
@@ -50,22 +54,17 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
             setUser(currentUser);
             const currentRole = currentUser.user_metadata.role as Role;
             setRole(currentRole);
-            console.log("Current user:", currentUser.id);
-            console.log("Role:", currentRole);
 
             try {
                 if (currentRole === "company") {
                     const companyData = await getCompany(currentUser.id);
                     setCompany(companyData);
-                    console.log("Company data:", companyData);
                 } else if (currentRole === "investor") {
                     const investorData = await getInvestor(currentUser.id);
                     setInvestor(investorData);
-                    console.log("Investor data:", investorData);
                     if (investorData?.company_id) {
                         const companyData = await getCompany(investorData.company_id);
                         setCompany(companyData);
-                        console.log("Company data:", companyData);
                     }
                 }
             } catch (error) {
@@ -75,16 +74,14 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
             }
         };
 
-        const { data: { subscription } } = onAuthStateChange((user, event) => {
-            if (event === "SIGNED_OUT") {
-                setUser(null);
-                setRole(null);
-                setCompany(null);
-                setInvestor(null);
-                setLoading(true);
-                lastUserProcessed.current = null;
-                return;
-            }
+        // Initial check
+        const initSession = async () => {
+            const { data: { session } } = await supabase.auth.getSession();
+            loadUserData(session?.user ?? null);
+        };
+        initSession();
+
+        const { data: { subscription } } = onAuthStateChange((user) => {
             loadUserData(user);
         });
 

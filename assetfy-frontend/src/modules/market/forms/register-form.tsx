@@ -19,6 +19,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select"
+import { usePortalCompany } from "@/hooks/usePortalCompany";
 import { useNavigate } from "react-router-dom"
 import type { Company } from "@/types/company";
 
@@ -49,7 +50,6 @@ type RegisterFormProps = React.ComponentProps<"form"> & {
 export function RegisterForm({
     className,
     color,
-    company,
     ...props
 }: RegisterFormProps) {
     const [step, setStep] = useState(1)
@@ -59,6 +59,7 @@ export function RegisterForm({
         email: "",
         password: ""
     })
+    const { company } = usePortalCompany();
     const [investorData, setInvestorData] = useState<InvestorData>({
         first_name: "",
         last_name: "",

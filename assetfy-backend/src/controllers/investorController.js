@@ -1,7 +1,7 @@
-
 import { encryptPrivateKey } from '../utils/crypto.js';
 import { supabase } from '../config/supabase.config.js';
-import { generateNewKey, getEthersSigner } from '../services/account.service.ts';
+import { generateNewKey, getEthersSigner } from '../services/account.service.js';
+import { deployAndSetupIdentity } from '../services/contract.service.js';
 
 export const updateInvestorAccount = async (req, res) => {
     try {
@@ -47,19 +47,25 @@ export const registerInvestor = async (req, res) => {
         console.log(`${'─'.repeat(60)}`);
 
         // 1. Crear Wallet Inversor
-        console.log(`  [1/3] 🔑  Generando clave privada (EOA)...`);
+        console.log(`  [1/4] 🔑  Generando clave privada (EOA)...`);
         const eoaPrivateKey = await generateNewKey();
         console.log(`         ✅  Private Key generada: ${eoaPrivateKey.slice(0, 8)}...${eoaPrivateKey.slice(-6)}`);
         console.log(`${'─'.repeat(60)}`);
 
-        console.log(`  [2/3] 📬  Derivando dirección de cuenta...`);
+        console.log(`  [2/4] 📬  Derivando dirección de cuenta...`);
         const investorSigner = await getEthersSigner(eoaPrivateKey);
         const investorAddress = await investorSigner.getAddress();
         console.log(`         ✅  Address  : ${investorAddress}`);
         console.log(`${'─'.repeat(60)}`);
 
-        // 2. Guardar en Supabase
-        console.log(`  [3/3] 💾  Guardando inversor en base de datos...`);
+        // 2. Desplegar Identidad ONCHAINID (Sovereign)
+        console.log(`  [3/4] 🛡️  Configurando identidad T-REX...`);
+        const identityAddress = await deployAndSetupIdentity(investorAddress);
+        console.log(`         ✅  Identity : ${identityAddress}`);
+        console.log(`${'─'.repeat(60)}`);
+
+        // 3. Guardar en Supabase
+        console.log(`  [4/4] 💾  Guardando inversor en base de datos...`);
         const encryptedPK = encryptPrivateKey(eoaPrivateKey);
         const { data, error } = await supabase
             .from('investors')
@@ -70,6 +76,7 @@ export const registerInvestor = async (req, res) => {
                 dni: investorData.dni,
                 country: investorData.country,
                 address: investorAddress,
+                identity_address: identityAddress,
                 encrypted_pk: encryptedPK,
                 company_id: investorData.company_id
             }])
@@ -79,12 +86,14 @@ export const registerInvestor = async (req, res) => {
         console.log(`         ✅  Inversor guardado  — DB ID: ${data[0].id}`);
         console.log(`${'═'.repeat(60)}`);
         console.log(`  🎉  REGISTRO COMPLETADO: ${fullName}`);
-        console.log(`      Wallet : ${investorAddress}`);
+        console.log(`      Wallet   : ${investorAddress}`);
+        console.log(`      Identity : ${identityAddress}`);
         console.log(`${'═'.repeat(60)}\n`);
 
         res.json({
             success: true,
             investorId: data[0].id,
+            identityAddress: identityAddress
         });
     } catch (error) {
         console.error("Error al registrar el inversor:", error);

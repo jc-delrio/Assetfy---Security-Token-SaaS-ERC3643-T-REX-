@@ -1,5 +1,5 @@
 import { ethers } from "ethers";
-import { getCompanyStoContract, getInvestorContracts } from '../services/blockchain.js';
+import { getCompanyStoContract, getInvestorContracts, ensureAllowance, verifyInvestorIdentity, tokenAbi, identityRegistryAbi } from '../services/contract.service.js';
 import { supabase } from '../config/supabase.config.js';
 import { decodeContractError } from '../utils/customSTOErrors.js';
 
@@ -39,13 +39,14 @@ export const startFinancing = async (req, res) => {
 
         console.log(`  [2/3] 💾  Guardando financiación en base de datos...`);
         const { error: financingError } = await supabase
-            .from('financing')
+            .from('financings')
             .insert([{
                 asset_id: asset.id,
                 amount: amount,
                 total_supply: supply,
                 available_supply: supply,
                 price: price,
+                funds: 0,
                 min_invest: minInvestment,
                 max_invest: maxInvestment
             }])
@@ -126,13 +127,44 @@ export const completeFinancing = async (req, res) => {
         console.log(`  ✔️   COMPLETE FINANCING — Token: ${tokenAddress}`);
         console.log(`${'─'.repeat(60)}`);
 
-        const { stoContract } = await getCompanyStoContract(companyId);
-        console.log(`  [1/2] 🚀  Enviando tx completeFinancing...`);
+        const { stoContract, companyWalletAddress } = await getCompanyStoContract(companyId);
+
+        // 1. Obtener la financiación para saber el ID
+        const { data: financing } = await supabase
+            .from('financings')
+            .select('id')
+            .eq('asset_id', (await supabase.from('assets').select('id').eq('address', tokenAddress).single()).data.id)
+            .single();
+
+        console.log(`  [1/3] 🛡️  Verificando identidad de la empresa...`);
+
+        // A. Verificar identidad de la empresa (recibirá los token sobrantes)
+        console.log(`         ℹ️  Verificando empresa: ${companyWalletAddress}`);
+        const { data: companyDB } = await supabase.from('companies').select('identity_address').eq('id', companyId).single();
+
+        const tokenContract = new ethers.Contract(tokenAddress, tokenAbi, stoContract.runner);
+        const irAddress = await tokenContract.identityRegistry();
+        const irContract = new ethers.Contract(irAddress, identityRegistryAbi, stoContract.runner);
+
+        const companyRegistered = await irContract.isVerified(companyWalletAddress);
+        if (!companyRegistered) {
+            console.log(`         📝 Registrando empresa en el T-REX...`);
+            await (await irContract.registerIdentity(companyWalletAddress, companyDB.identity_address, 724)).wait();
+        }
+
+        console.log(`  [2/3] 🚀  Enviando tx completeFinancing...`);
         const tx = await stoContract.completeFinancing(tokenAddress);
         const receipt = await tx.wait();
         console.log(`         ✅  Confirmada — Hash: ${receipt.hash}`);
 
-        console.log(`  [2/2] 🔄  Actualizando estado → "completed"...`);
+        console.log(`  [3/3] 💾  Actualizando base de datos...`);
+        const { error: financingError } = await supabase
+            .from('financings')
+            .update({ available_supply: 0 })
+            .eq('id', financing.id);
+        if (financingError) throw financingError;
+        console.log(`         ✅  Supply actualizado\n`);
+
         const { error: projectError } = await supabase
             .from('assets').update({ status: "completed" }).eq('address', tokenAddress);
         if (projectError) throw projectError;
@@ -140,6 +172,7 @@ export const completeFinancing = async (req, res) => {
 
         res.json({ success: true, txHash: receipt.hash, action: "Financiación Completada" });
     } catch (error) {
+        console.error("Error en completeFinancing:", error);
         res.status(500).json({ success: false, error: decodeContractError(error) });
     }
 };
@@ -205,13 +238,16 @@ export const invest = async (req, res) => {
 
         console.log(`  [INFO] 👤 Wallet ejecutora (SCA ZeroDev): ${investorWalletAddress}`);
 
+        console.log(`  [1/4] 🛡️  Verificando identidad T-REX del inversor...`);
+        await verifyInvestorIdentity(tokenAddress, investorWalletAddress, companyId);
+
         const priceInWei = ethers.parseUnits(price.toString(), 18);
         const totalToApprove = priceInWei * BigInt(amount);
-        console.log(`[1/3] 💰 Approve de tokens...`, totalToApprove.toString() + "wei a STO " + stoContract.target);
-        const approveTx = await paymentTokenContract.approve(stoContract.target, totalToApprove);
-        await approveTx.wait();
 
-        console.log(`  [2/3] 🚀  Enviando tx invest...`);
+        console.log(`  [2/4] 💰  Gestionando permiso (allowance) de tokens...`);
+        await ensureAllowance(paymentTokenContract, investorWalletAddress, stoContract.target, totalToApprove);
+
+        console.log(`  [3/4] 🚀  Enviando tx invest...`);
         const tx = await stoContract.invest(tokenAddress, amount);
 
         const receipt = await tx.wait();
@@ -224,19 +260,44 @@ export const invest = async (req, res) => {
 
         // Obtener financiación actual
         const { data: financing, error: fetchFinancingError } = await supabase
-            .from('financing')
-            .select('id, available_supply')
+            .from('financings')
+            .select('id, available_supply, funds')
             .eq('asset_id', asset.id)
             .single();
         if (fetchFinancingError) throw fetchFinancingError;
 
-        console.log(`  [3/3] 💾  Actualizando supply disponible en base de datos...`);
+        console.log(`  [4/4] 💾  Actualizando base de datos...`);
         const { error: financingError } = await supabase
-            .from('financing')
-            .update({ available_supply: financing.available_supply - amount })
+            .from('financings')
+            .update({ available_supply: financing.available_supply - amount, funds: financing.funds + amount * price })
             .eq('id', financing.id);
         if (financingError) throw financingError;
         console.log(`         ✅  Supply actualizado\n`);
+
+        // Guardar inversion en tabla "investments":
+        const { error: investmentError } = await supabase
+            .from('investments')
+            .insert([
+                {
+                    investor_id: userId,
+                    financing_id: financing.id,
+                    amount: amount,
+                    price: price
+                }
+            ]);
+        if (investmentError) throw investmentError;
+        console.log(`         ✅  Inversion guardada\n`);
+
+        // Actualizar a financiacion completada si disponible es 0
+        if (financing.available_supply - amount === 0) {
+            console.log(`  [EXTRA] 💰  Actualizando proyecto a completado...`);
+            const { error: projectError } = await supabase
+                .from('assets')
+                .update({ status: "completed" })
+                .eq('id', asset.id);
+            if (projectError) throw projectError;
+            console.log(`         ✅  Proyecto completado\n`);
+        }
 
         res.json({ success: true, txHash: receipt.hash, action: "Inversión realizada" });
     } catch (error) {

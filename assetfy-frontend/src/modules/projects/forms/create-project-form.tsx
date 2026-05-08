@@ -22,6 +22,7 @@ import { toast } from "sonner";
 import { supabase } from "@/services/supabase.service";
 import { registerAsset } from "@/services/contracts.service";
 import { useUser } from "@/hooks/useUser";
+import { useProjects } from "@/hooks/useProjects";
 
 type ProjectData = {
     type: string;
@@ -38,6 +39,7 @@ export function CreateProjectForm({
     ...props
 }: React.ComponentProps<"form">) {
     const { company } = useUser();
+    const { refreshProjects } = useProjects();
 
     const [projectData, setProjectData] = useState<ProjectData>({
         type: "",
@@ -78,6 +80,7 @@ export function CreateProjectForm({
             toast.error("Error al crear el proyecto");
         } else {
             toast.success("Proyecto creado con éxito");
+            await refreshProjects();
             navigate("/projects");
         }
     };

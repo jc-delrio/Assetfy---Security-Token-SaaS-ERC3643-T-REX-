@@ -1,5 +1,5 @@
 import { createContext, useState, useEffect, useCallback } from "react";
-import { getFinancings } from "@/services/supabase.service";
+import { getFinancings, supabase } from "@/services/supabase.service";
 import { useProjects } from "@/hooks/useProjects";
 import type { Financing } from "@/types/financing";
 
@@ -17,12 +17,16 @@ export function FinancingProvider({ children }: { children: React.ReactNode }) {
     const [loading, setLoading] = useState(true);
 
     const fetchFinancings = useCallback(async () => {
-        if (projects.length === 0) return;
+        if (projects.length === 0) {
+            setFinancings([]);
+            setLoading(false);
+            return;
+        }
         setLoading(true);
         try {
             const data = await getFinancings(projects.map(p => p.id));
             setFinancings(data);
-            console.log("Financings:", data);
+            console.log("Financings updated:", data);
         } catch (error) {
             console.error("Error fetching financings:", error);
         } finally {
@@ -30,6 +34,7 @@ export function FinancingProvider({ children }: { children: React.ReactNode }) {
         }
     }, [projects]);
 
+    // Carga inicial al cambiar proyectos
     useEffect(() => {
         fetchFinancings();
     }, [fetchFinancings]);

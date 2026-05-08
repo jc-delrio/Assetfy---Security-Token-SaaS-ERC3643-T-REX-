@@ -26,7 +26,7 @@ function DashboardLayout({ children }: DashboardLayoutProps) {
             <div className="w-full h-18 flex justify-center bg-background border-b">
                 <div className="w-full max-w-7xl flex items-center justify-between px-4">
                     <a href="/projects" className="flex items-start gap-2 font-medium">
-                        {company?.logo ? <img src={company.logo} className="h-5 object-cover" alt="Company Logo" /> : <Image size={24} className="text-gray-200" />}
+                        {company?.logo ? <img src={company.logo} className="object-cover" style={{ width: '70px', height: 'auto' }} alt="Company Logo" /> : <Image size={60} className="text-gray-200" />}
                     </a>
 
                     <div className="md:flex hidden items-center gap-2">

@@ -1,50 +1,56 @@
-import { useState, useEffect } from "react";
-import { useParams, Navigate } from "react-router-dom";
+import { useState, useEffect, useCallback } from "react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Globe, Image, Loader2 } from "lucide-react";
 import ProjectsList from "../components/projects-list";
-import { Link } from "react-router-dom";
-import { getCompanyByPortal, getProjectsByCompanyId } from "@/services/supabase.service";
-import type { Company } from "@/types/company";
+import { getProjects } from "@/services/supabase.service";
+import { usePortalCompany } from "@/hooks/usePortalCompany";
 import type { Project } from "@/types/project";
 
 export default function IndexPage() {
-    const { portal } = useParams<{ portal: string }>();
-    const [company, setCompany] = useState<Company | null>(null);
+    const { company, loading: loadingCompany } = usePortalCompany();
     const [projects, setProjects] = useState<Project[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(false);
+    const [loadingProjects, setLoadingProjects] = useState(true);
+
+    const loadProjects = useCallback(async () => {
+        if (!company?.id) return;
+        setLoadingProjects(true);
+        try {
+            const projectsData = await getProjects(company.id);
+            setProjects(projectsData);
+        } catch (error) {
+            console.error("Error loading projects:", error);
+        } finally {
+            setLoadingProjects(false);
+        }
+    }, [company]);
 
     useEffect(() => {
-        if (!portal) return;
+        if (company) loadProjects();
+    }, [company, loadProjects]);
 
-        const fetchData = async () => {
-            setLoading(true);
-            try {
-                const companyData = await getCompanyByPortal(portal);
-                setCompany(companyData);
-                const projectsData = await getProjectsByCompanyId(companyData.id, ["financing", "active"]);
-                setProjects(projectsData);
-            } catch {
-                setError(true);
-            } finally {
-                setLoading(false);
-            }
-        };
+    if (loadingCompany) {
+        return (
+            <div className="h-screen flex items-center justify-center">
+                <div className="animate-pulse text-gray-400">Cargando portal...</div>
+            </div>
+        );
+    }
 
-        fetchData();
-    }, [portal]);
+    if (!company) {
+        return (
+            <div className="h-screen flex items-center justify-center">
+                <div className="text-gray-500">No se encontró la empresa solicitada.</div>
+            </div>
+        );
+    }
 
-    if (loading) {
+    if (loadingProjects) {
         return (
             <div className="h-screen flex items-center justify-center bg-neutral-50">
                 <Loader2 className="animate-spin text-muted-foreground" />
             </div>
         );
-    }
-
-    if (error || !company) {
-        return <Navigate to="/not-found" replace />;
     }
 
     return (
@@ -57,13 +63,14 @@ export default function IndexPage() {
                 <div className="max-w-7xl w-full h-full grid grid-cols-12 items-end p-6 lg:gap-4 gap-8 rounded-xl">
                     <div className="lg:col-span-5 col-span-12 flex lg:flex-row flex-col lg:items-center items-start lg:gap-6 gap-4 transition-all">
                         <div>
-                            <div className="lg:w-24 w-20 lg:h-24 h-20 flex items-center justify-center rounded-lg bg-white">
-                                {company.logo ? <img src={company.logo} className="w-2/3" alt="Company Logo" /> : <Image size={24} className="text-gray-200" />}
+                            <div className="flex items-center justify-center rounded-lg">
+                                {company?.logo ? <img src={company.logo} className="object-cover" style={{ width: '100px', height: 'auto' }} alt="Company Logo" /> : <Image size={60} className="text-gray-200" />}
                             </div>
                         </div>
 
                         <div className="flex flex-col">
-                            <p className="text-xl font-medium">{company.name}</p>
+                            <p className="text-xl font-medium">{company?.name}</p>
+                            {/*<p className="text-sm font-light">Assetfy es una plataforma que permite a otras empresas tokenizar activos reales de una forma sencilla y rápida.</p>*/}
                             <div className="flex items-center gap-2 mt-2">
                                 <Globe size={16} strokeWidth={1.5} />
                                 <p className="text-sm font-light capitalize">{company.country}</p>
@@ -90,7 +97,9 @@ export default function IndexPage() {
                 </div>
             </div>
 
-            <ProjectsList projects={projects} color={company.color} portal={company.portal} loading={false} />
+            {/* Projects List */}
+            <ProjectsList projects={projects} color={company?.color} loading={loadingProjects} />
         </div>
     )
 }
+

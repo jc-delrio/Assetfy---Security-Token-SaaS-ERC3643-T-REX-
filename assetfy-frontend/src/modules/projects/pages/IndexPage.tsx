@@ -16,6 +16,7 @@ export default function IndexPage() {
         : 0;
 
     const availableSupply = financings.reduce((acc, f) => acc + f.available_supply, 0);
+    const totalFunds = financings.reduce((acc, f) => acc + f.funds, 0);
 
     return (
         <DashboardLayout>
@@ -29,7 +30,7 @@ export default function IndexPage() {
                         />
                         <StatCard
                             title="Total recaudado"
-                            value={formatCurrency(0)}
+                            value={formatCurrency(totalFunds)}
                         />
                         <StatCard
                             title="Supply disponible"

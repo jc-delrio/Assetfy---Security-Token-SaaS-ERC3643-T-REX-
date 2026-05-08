@@ -109,6 +109,22 @@ export const getCompany = async (userId: string): Promise<Company> => {
     }
 }
 
+export const getCompanyByPortal = async (portal: string): Promise<Company> => {
+    try {
+        const { data, error } = await supabase
+            .from("companies")
+            .select("id, name, country, portal, color, logo")
+            .eq("portal", portal)
+            .single();
+
+        if (error) throw new Error(error.message);
+        return data as Company;
+    } catch (error) {
+        console.error("Error al obtener la empresa por portal:", error);
+        throw error;
+    }
+}
+
 export const getInvestor = async (userId: string): Promise<Investor> => {
     try {
         const { data, error } = await supabase
@@ -141,9 +157,9 @@ export const getInvestors = async (): Promise<Investor[]> => {
 
 export const getFinancings = async (projectIds: string[]): Promise<Financing[]> => {
     const { data, error } = await supabase
-        .from("financing")
+        .from("financings")
         .select("*")
-        .in("asset_id", projectIds);
+        .in("asset_id", projectIds)
 
     if (error) throw new Error(error.message);
     return data as Financing[];
@@ -193,17 +209,6 @@ export const checkPortalSlug = async (portal: string, companyId: string): Promis
 
     if (error) throw new Error(error.message);
     return data === null;
-};
-
-export const getCompanyByPortal = async (portal: string): Promise<Company> => {
-    const { data, error } = await supabase
-        .from("companies")
-        .select("id, name, country, portal, color, logo, wallet")
-        .eq("portal", portal)
-        .single();
-
-    if (error) throw new Error(error.message);
-    return data as Company;
 };
 
 export const getProjectsByCompanyId = async (companyId: string, statusFilter?: string[]): Promise<Project[]> => {

@@ -18,10 +18,12 @@ import { ActionFinancingInvestorForm } from "../forms/action-financing-investor-
 const ProjectListCard: React.FC<{ project: Project }> = ({ project }) => {
     const { role, company, investor } = useUser();
     const { financings } = useFinancings();
-    const financing = financings.find((f) => f.asset_id === project.id);
+    const totalAmount = financings.filter((f) => f.asset_id === project.id).reduce((acc, f) => acc + f.amount, 0);
+    const totalFunds = financings.filter((f) => f.asset_id === project.id).reduce((acc, f) => acc + f.funds, 0);
+    const financing = financings.filter((f) => f.asset_id === project.id).pop();
     const IconType = projectTypeMap[project.type].icon;
 
-    if (!company || !financing) return;
+    if (!company) return;
 
     return (
         <Card>
@@ -34,10 +36,16 @@ const ProjectListCard: React.FC<{ project: Project }> = ({ project }) => {
                     </CardDescription>
                 </div>
 
-                <div className="md:col-span-3 col-span-12 flex flex-col gap-1">
-                    <CardDescription>Recaudado</CardDescription>
-                    <CardTitle>{formatCurrency(0)}<span className="font-light text-neutral-500">/{formatCurrency(financing!.amount)}</span></CardTitle>
-                </div>
+                {financing && (
+                    <div className="md:col-span-3 col-span-12 flex flex-col gap-1">
+                        <CardDescription>Recaudado</CardDescription>
+                        <CardTitle>
+                            {formatCurrency(totalFunds) || 0}
+                            <span className="font-light text-neutral-500">/
+                                {formatCurrency(totalAmount || 0)}
+                            </span></CardTitle>
+                    </div>
+                )}
 
                 <div className="md:col-span-2 col-span-6 flex flex-col gap-1">
                     <CardDescription>Rentabilidad</CardDescription>
@@ -57,9 +65,9 @@ const ProjectListCard: React.FC<{ project: Project }> = ({ project }) => {
 
                 <div className="absolute right-4 top-0 md:top-1.5">
                     {role === "company" ?
-                        <ActionFinancingCompanyForm userId={company.id} company={company} project={project} financing={financing} />
+                        <ActionFinancingCompanyForm userId={company.id} company={company} project={project} financing={financing!} />
                         :
-                        <ActionFinancingInvestorForm companyId={company.id} userId={investor!.id} project={project} financing={financing} />
+                        <ActionFinancingInvestorForm companyId={company.id} userId={investor!.id} project={project} financing={financing!} />
                     }
                 </div>
             </CardHeader>
