@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Eye, Coins, X, EllipsisVertical } from "lucide-react";
 import { Link } from "react-router-dom";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { invest } from "@/services/contracts.service";
 import type { Project } from "@/types/project";
 import type { Financing } from "@/types/financing";
@@ -19,6 +19,15 @@ interface ActionFinancingInvestorFormProps {
 export function ActionFinancingInvestorForm({ companyId, userId, project, financing }: ActionFinancingInvestorFormProps) {
 
     const [amount, setAmount] = useState("0");
+    const [isOpen, setIsOpen] = useState(false);
+
+    useEffect(() => {
+        if (isOpen && financing) {
+            console.log("*******************************");
+            console.log("Proyecto seleccionado: ", project);
+            console.log("Financiacion seleccionada: ", financing);
+        }
+    }, [financing, isOpen]);
 
     const handleInvest = async () => {
         if (amount === "" || amount === "0") {
@@ -33,7 +42,7 @@ export function ActionFinancingInvestorForm({ companyId, userId, project, financ
 
     return (
         <div>
-            <DropdownMenu>
+            <DropdownMenu onOpenChange={setIsOpen}>
                 <DropdownMenuTrigger asChild>
                     <Button variant={"outline"} size={"icon"}>
                         <EllipsisVertical />
