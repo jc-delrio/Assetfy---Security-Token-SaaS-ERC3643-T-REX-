@@ -2,8 +2,20 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useUser } from "@/hooks/useUser";
 
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectLabel,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select"
+
 export default function IdentityForm() {
-    const { company } = useUser();
+    const { company, investor } = useUser();
+
+    const accentColor = company?.color;
 
     return (
         <form>
@@ -13,34 +25,39 @@ export default function IdentityForm() {
                     <Input
                         id="dni"
                         type="text"
-                        placeholder="700000000"
+                        placeholder="---"
                         disabled
                         className="bg-background"
-                        focusColor={company?.color}
+                        focusColor={accentColor}
+                        value={investor?.dni ?? ""}
                     />
                 </Field>
 
                 <Field className="col-span-12">
-                    <FieldLabel htmlFor="country">País de residencia</FieldLabel>
-                    <Input
-                        id="country"
-                        type="text"
-                        placeholder="España"
-                        disabled
-                        className="bg-background"
-                        focusColor={company?.color}
-                    />
+                    <FieldLabel htmlFor="identityCountry">País de residencia</FieldLabel>
+                    <Select value={investor?.country ?? ""} disabled>
+                        <SelectTrigger id="identityCountry" className="w-full">
+                            <SelectValue placeholder="Selecciona un país" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectGroup>
+                                <SelectLabel>País</SelectLabel>
+                                <SelectItem value="spain">España</SelectItem>
+                            </SelectGroup>
+                        </SelectContent>
+                    </Select>
                 </Field>
 
                 <Field className="col-span-12">
-                    <FieldLabel htmlFor="name">Dirección fiscal</FieldLabel>
+                    <FieldLabel htmlFor="fiscalAddress">Dirección fiscal</FieldLabel>
                     <Input
-                        id="name"
+                        id="fiscalAddress"
                         type="text"
-                        placeholder="Calle de prueba, 1"
+                        placeholder="---"
                         disabled
                         className="bg-background"
-                        focusColor={company?.color}
+                        focusColor={accentColor}
+                        value=""
                     />
                 </Field>
             </FieldGroup>

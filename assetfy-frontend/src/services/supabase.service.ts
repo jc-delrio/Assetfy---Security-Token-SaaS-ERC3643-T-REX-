@@ -194,3 +194,15 @@ export const checkPortalSlug = async (portal: string, companyId: string): Promis
     if (error) throw new Error(error.message);
     return data === null;
 };
+
+export const updateUserEmail = async (email: string) => {
+    const { data, error } = await supabase.auth.updateUser({ email });
+    if (error) throw new Error(error.message);
+    return data;
+};
+
+export const updateUserPassword = async (password: string) => {
+    const { data, error } = await supabase.auth.updateUser({ password });
+    if (error) throw new Error(error.message);
+    return data;
+};
