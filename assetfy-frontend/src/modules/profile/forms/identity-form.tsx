@@ -9,7 +9,7 @@ export default function IdentityForm() {
         <form>
             <FieldGroup className="grid grid-cols-12 gap-6">
                 <Field className="col-span-12">
-                    <FieldLabel htmlFor="dni">Documento de identidad</FieldLabel>
+                    <FieldLabel htmlFor="dni">DNI / NIE / CIF</FieldLabel>
                     <Input
                         id="dni"
                         type="text"
