@@ -7,7 +7,7 @@ import DetailsPage from "@/modules/projects/pages/DetailsPage";
 
 export const projectRoutes: RouteObject[] = [
     {
-        element: <ProtectedRoute allowedRoles={["company"]} />,
+        element: <ProtectedRoute allowedRoles={["company", "investor"]} />,
         children: [
             { path: "/projects", element: <IndexPage /> },
             { path: "/projects/create", element: <CreatePage /> },
