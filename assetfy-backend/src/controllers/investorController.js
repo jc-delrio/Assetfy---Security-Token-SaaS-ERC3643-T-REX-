@@ -3,6 +3,36 @@ import { encryptPrivateKey } from '../utils/crypto.js';
 import { supabase } from '../config/supabase.config.js';
 import { generateNewKey, getEthersSigner } from '../services/account.service.ts';
 
+export const updateInvestorAccount = async (req, res) => {
+    try {
+        const { investorId, first_name, last_name } = req.body;
+
+        console.log(`\n${'═'.repeat(60)}`);
+        console.log(`  ✏️   ACTUALIZACIÓN DE CUENTA INVERSOR`);
+        console.log(`${'═'.repeat(60)}`);
+        console.log(`  🆔  ID      : ${investorId}`);
+        console.log(`  👤  Nombre  : ${first_name} ${last_name}`);
+        console.log(`${'─'.repeat(60)}`);
+
+        const { data, error } = await supabase
+            .from('investors')
+            .update({ first_name, last_name })
+            .eq('id', investorId)
+            .select()
+            .single();
+
+        if (error) throw new Error(`Fallo en Supabase: ${error.message}`);
+
+        console.log(`  ✅  Cuenta actualizada correctamente`);
+        console.log(`${'═'.repeat(60)}\n`);
+
+        res.json({ success: true, investor: data });
+    } catch (error) {
+        console.error("Error al actualizar la cuenta del inversor:", error);
+        res.status(500).json({ success: false, error: error.message });
+    }
+};
+
 export const registerInvestor = async (req, res) => {
     try {
         const { investorData } = req.body;

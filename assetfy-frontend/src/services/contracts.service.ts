@@ -228,6 +228,25 @@ export const invest = async (companyId: string, userId: string, tokenAddress: st
     }
 }
 
+// *** Investor Account Update ***
+export const updateInvestorAccount = async (investorId: string, first_name: string, last_name: string) => {
+    const response = await fetch('http://localhost:3000/api/investor/account', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ investorId, first_name, last_name })
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || `Error del servidor: ${response.status}`);
+    }
+
+    const data = await response.json();
+    if (!data.success) throw new Error(data.error);
+
+    return data;
+}
+
 // *** Investor Register ***
 export const registerInvestor = async (investorData: any) => {
     try {

@@ -1,4 +1,4 @@
-import { createContext, useState, useEffect, useRef } from "react";
+import { createContext, useState, useEffect, useRef, useCallback } from "react";
 import { getCompany, getInvestor, onAuthStateChange } from "@/services/supabase.service";
 import type { User } from "@supabase/supabase-js";
 import type { Company } from "@/types/company";
@@ -12,6 +12,7 @@ export type UserContextType = {
     company: Company | null;
     investor: Investor | null;
     loading: boolean;
+    refreshInvestor: () => Promise<void>;
 };
 
 export const UserContext = createContext<UserContextType | null>(null);
@@ -80,8 +81,18 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         return () => subscription.unsubscribe();
     }, []);
 
+    const refreshInvestor = useCallback(async () => {
+        if (!user || role !== "investor") return;
+        try {
+            const investorData = await getInvestor(user.id);
+            setInvestor(investorData);
+        } catch (error) {
+            console.error("Error refreshing investor data:", error);
+        }
+    }, [user, role]);
+
     return (
-        <UserContext.Provider value={{ user, role, company, investor, loading }}>
+        <UserContext.Provider value={{ user, role, company, investor, loading, refreshInvestor }}>
             {children}
         </UserContext.Provider>
     );
