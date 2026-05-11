@@ -6,9 +6,10 @@ import {
     FieldDescription,
     FieldGroup,
     FieldLabel,
+    FieldError,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { signUpUser } from "@/services/supabase.service"
+import { signUpUser, signOut } from "@/services/supabase.service"
 import { registerCompany } from "@/services/contracts.service"
 import {
     Select,
@@ -19,6 +20,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select"
+import { useNavigate } from "react-router-dom"
+import { useUser } from "@/hooks/useUser"
 
 type CompanyData = {
     company: string;
@@ -43,13 +46,18 @@ export function SignupForm({
     const [step, setStep] = useState(1)
     const [loadingStep, setLoadingStep] = useState(0)
     const [done, setDone] = useState(false)
+    const [registered, setRegistered] = useState(false)
+    const [registerError, setRegisterError] = useState("")
     const [companyData, setCompanyData] = useState<CompanyData>({
         company: "",
         country: "",
         logo: null,
         wallet: "",
     });
-    const [authData, setAuthData] = useState({ email: "", password: "" })
+    const [authData, setAuthData] = useState({ email: "", password: "", confirmPassword: "" })
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    const { setRegistering } = useUser();
+    const navigate = useNavigate();
 
     useEffect(() => {
         if (step !== 3) return
@@ -57,44 +65,98 @@ export function SignupForm({
         setLoadingStep(0)
         setDone(false)
 
-        LOADING_STEPS.forEach((_, i) => {
+        // Avanza los 3 primeros pasos por timer (2s cada uno)
+        // "¡Todo listo!" queda girando hasta que el backend termine
+        for (let i = 0; i < LOADING_STEPS.length - 1; i++) {
             setTimeout(() => {
                 setLoadingStep(i + 1)
-                if (i === LOADING_STEPS.length - 1) setDone(true)
             }, i * 2000)
-        })
+        }
     }, [step])
+
+    // Completa la animación cuando el backend ha terminado Y los 3 primeros pasos ya avanzaron
+    useEffect(() => {
+        if (loadingStep >= 3 && registered) {
+            setLoadingStep(LOADING_STEPS.length)
+            setDone(true)
+        }
+    }, [loadingStep, registered])
+
+    const validateStep1 = (): boolean => {
+        const newErrors: Record<string, string> = {};
+
+        if (!companyData.company.trim()) {
+            newErrors.company = "El nombre de la empresa es obligatorio";
+        }
+
+        if (!companyData.country) {
+            newErrors.country = "El país es obligatorio";
+        }
+
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+    };
+
+    const validateStep2 = (): boolean => {
+        const newErrors: Record<string, string> = {};
+
+        if (!authData.email.trim()) {
+            newErrors.email = "El email es obligatorio";
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(authData.email)) {
+            newErrors.email = "El email no es válido";
+        }
+
+        if (!authData.password) {
+            newErrors.password = "La contraseña es obligatoria";
+        } else if (authData.password.length < 8) {
+            newErrors.password = "La contraseña debe tener al menos 8 caracteres";
+        }
+
+        if (!authData.confirmPassword) {
+            newErrors.confirmPassword = "Debes confirmar la contraseña";
+        } else if (authData.password !== authData.confirmPassword) {
+            newErrors.confirmPassword = "Las contraseñas no coinciden";
+        }
+
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+    };
 
     const handleNext = (e: React.MouseEvent) => {
         e.preventDefault()
+        if (step === 1 && !validateStep1()) return;
         if (step < TOTAL_STEPS) setStep(step + 1)
     }
 
     const handleBack = (e: React.MouseEvent) => {
         e.preventDefault()
+        setErrors({});
         if (step > 1) setStep(step - 1)
     }
 
     const handleSignup = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+        if (!validateStep2()) return;
+
         setStep(3);
-    
+        setRegistered(false);
+        setRegisterError("");
+        setRegistering(true);
+
         try {
             const res = await signUpUser(authData.email, authData.password, "company");
             if (!res.data.user) throw new Error("Usuario no encontrado");
-    
-            const formData = new FormData();
-            formData.append("id", res.data.user.id);
-            formData.append("company", companyData.company);
-            formData.append("country", companyData.country);
-            if (companyData.logo) formData.append("logo", companyData.logo);
-    
+
             await registerCompany({ ...companyData, id: res.data.user.id }, companyData.logo);
+            await signOut();
+            setRegistered(true);
         } catch (fetchError: any) {
-            console.error("Error al registrar la compañia en el backend:", fetchError);
-            alert("Error al registrar la compañia en el backend");
+            console.error("Error al registrar la compañía en el backend:", fetchError);
+            setRegisterError("Ha ocurrido un error al crear tu cuenta. Inténtalo de nuevo.");
+        } finally {
+            setRegistering(false);
         }
-    };    
+    };
 
     return (
         <form className={cn("flex flex-col gap-6", className)} {...props} onSubmit={handleSignup}>
@@ -123,7 +185,7 @@ export function SignupForm({
                     ))}
                 </div>
 
-                {step === 1 &&(
+                {step === 1 && (
                     <>
                         <Field>
                             <FieldLabel htmlFor="company">Empresa</FieldLabel>
@@ -135,6 +197,7 @@ export function SignupForm({
                                 value={companyData.company}
                                 onChange={(e) => setCompanyData({ ...companyData, company: e.target.value })}
                             />
+                            {errors.company && <FieldError>{errors.company}</FieldError>}
                         </Field>
 
                         <Field>
@@ -153,6 +216,7 @@ export function SignupForm({
                                     </SelectGroup>
                                 </SelectContent>
                             </Select>
+                            {errors.country && <FieldError>{errors.country}</FieldError>}
                         </Field>
 
                         <Field>
@@ -179,6 +243,7 @@ export function SignupForm({
                                 value={authData.email}
                                 onChange={(e) => setAuthData({ ...authData, email: e.target.value })}
                             />
+                            {errors.email && <FieldError>{errors.email}</FieldError>}
                         </Field>
 
                         <Field>
@@ -191,6 +256,7 @@ export function SignupForm({
                                 onChange={(e) => setAuthData({ ...authData, password: e.target.value })}
                             />
                             <FieldDescription>Al menos 8 caracteres.</FieldDescription>
+                            {errors.password && <FieldError>{errors.password}</FieldError>}
                         </Field>
 
                         <Field>
@@ -201,7 +267,10 @@ export function SignupForm({
                                 id="confirm-password"
                                 type="password"
                                 className="bg-background"
+                                value={authData.confirmPassword}
+                                onChange={(e) => setAuthData({ ...authData, confirmPassword: e.target.value })}
                             />
+                            {errors.confirmPassword && <FieldError>{errors.confirmPassword}</FieldError>}
                         </Field>
                     </>
                 )}
@@ -252,9 +321,12 @@ export function SignupForm({
                             )
                         })}
                         {done && (
-                            <Button className="mt-2 w-full" type="button" asChild>
-                                <a href="/">Acceder al dashboard</a>
+                            <Button className="mt-2 w-full" type="button" onClick={() => navigate("/")}>
+                                Iniciar sesión
                             </Button>
+                        )}
+                        {registerError && (
+                            <p className="mt-2 text-xs text-center text-red-600">{registerError}</p>
                         )}
                     </div>
                 )}

@@ -57,7 +57,7 @@ export default function IdentityForm() {
                         disabled
                         className="bg-background"
                         focusColor={accentColor}
-                        value=""
+                        value={investor?.address_line ?? ""}
                     />
                 </Field>
             </FieldGroup>

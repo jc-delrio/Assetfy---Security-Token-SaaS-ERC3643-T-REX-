@@ -6,6 +6,7 @@ export type Investor = {
     country: string;
     created_at: Date;
     address: string;
+    address_line: string;
     company_id: string;
     status: string;
     encripted_pk: string;

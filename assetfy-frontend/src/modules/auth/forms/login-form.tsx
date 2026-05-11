@@ -6,6 +6,7 @@ import {
     FieldDescription,
     FieldGroup,
     FieldLabel,
+    FieldError,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { signInUser } from "@/services/supabase.service"
@@ -20,10 +21,31 @@ export function LoginForm({
     const [authData, setAuthData] = useState({ email: "", password: "" })
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+
+    const validate = (): boolean => {
+        const newErrors: { email?: string; password?: string } = {};
+
+        if (!authData.email.trim()) {
+            newErrors.email = "El email es obligatorio";
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(authData.email)) {
+            newErrors.email = "El email no es válido";
+        }
+
+        if (!authData.password) {
+            newErrors.password = "La contraseña es obligatoria";
+        }
+
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+    };
 
     const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
-        setError("");
         e.preventDefault();
+        setError("");
+
+        if (!validate()) return;
+
         setLoading(true);
         const { data, error } = await signInUser(authData.email, authData.password);
         if (error) {
@@ -42,7 +64,7 @@ export function LoginForm({
                 </div>
 
                 <Field>
-                    <FieldLabel htmlFor="name">Email</FieldLabel>
+                    <FieldLabel htmlFor="email">Email</FieldLabel>
                     <Input
                         id="email"
                         type="email"
@@ -51,6 +73,7 @@ export function LoginForm({
                         value={authData.email}
                         onChange={(e) => setAuthData({ ...authData, email: e.target.value })}
                     />
+                    {errors.email && <FieldError>{errors.email}</FieldError>}
                 </Field>
 
                 <Field>
@@ -62,6 +85,7 @@ export function LoginForm({
                         value={authData.password}
                         onChange={(e) => setAuthData({ ...authData, password: e.target.value })}
                     />
+                    {errors.password && <FieldError>{errors.password}</FieldError>}
                 </Field>
 
                 {error && (
@@ -69,7 +93,7 @@ export function LoginForm({
                 )}
 
                 <Field>
-                    <Button type="submit">
+                    <Button type="submit" disabled={loading}>
                         {loading ? <Loader2 className="animate-spin" /> : "Acceder" }
                     </Button>
                 </Field>
