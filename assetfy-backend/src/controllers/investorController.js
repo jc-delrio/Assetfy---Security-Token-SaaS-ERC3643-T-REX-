@@ -75,6 +75,7 @@ export const registerInvestor = async (req, res) => {
                 last_name: investorData.last_name,
                 dni: investorData.dni,
                 country: investorData.country,
+                address_line: investorData.address_line,
                 address: investorAddress,
                 identity_address: identityAddress,
                 encrypted_pk: encryptedPK,

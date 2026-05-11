@@ -125,20 +125,15 @@ export const getCompanyByPortal = async (portal: string): Promise<Company> => {
     }
 }
 
-export const getInvestor = async (userId: string): Promise<Investor> => {
-    try {
-        const { data, error } = await supabase
-            .from("investors")
-            .select("*")
-            .eq("id", userId)
-            .single();
+export const getInvestor = async (userId: string): Promise<Investor | null> => {
+    const { data, error } = await supabase
+        .from("investors")
+        .select("*")
+        .eq("id", userId)
+        .maybeSingle();
 
-        if (error) throw new Error(error.message);
-        return data as Investor;
-    } catch (error) {
-        console.error("Error al obtener el inversor:", error);
-        throw error;
-    }
+    if (error) throw new Error(error.message);
+    return data as Investor | null;
 }
 
 export const getInvestors = async (): Promise<Investor[]> => {

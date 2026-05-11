@@ -6,12 +6,12 @@ import {
     FieldDescription,
     FieldGroup,
     FieldLabel,
+    FieldError,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { signInUser } from "@/services/supabase.service"
 import { useNavigate } from "react-router-dom"
 import { Loader2 } from "lucide-react"
-import { usePortalCompany } from "@/hooks/usePortalCompany"
 
 type LoginFormProps = React.ComponentProps<"form"> & {
     color?: string;
@@ -28,18 +28,38 @@ export function LoginForm({
     const [authData, setAuthData] = useState({ email: "", password: "" })
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
-    const { company } = usePortalCompany();
+    const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+
+    const validate = (): boolean => {
+        const newErrors: { email?: string; password?: string } = {};
+
+        if (!authData.email.trim()) {
+            newErrors.email = "El email es obligatorio";
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(authData.email)) {
+            newErrors.email = "El email no es válido";
+        }
+
+        if (!authData.password) {
+            newErrors.password = "La contraseña es obligatoria";
+        }
+
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+    };
 
     const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
-        setError("");
         e.preventDefault();
+        setError("");
+
+        if (!validate()) return;
+
         setLoading(true);
         const { data, error } = await signInUser(authData.email, authData.password);
         if (error) {
             setLoading(false);
             return setError("Credenciales incorrectas");
         }
-        if (data.user) navigate("/projects");
+        if (data.user) navigate("/portfolio");
     };
 
     return (
@@ -51,16 +71,17 @@ export function LoginForm({
                 </div>
 
                 <Field>
-                    <FieldLabel htmlFor="name">Email</FieldLabel>
+                    <FieldLabel htmlFor="email">Email</FieldLabel>
                     <Input
                         id="email"
                         type="email"
-                        placeholder="Ej: empresa@email.com"
+                        placeholder="Ej: nombre@email.com"
                         className="bg-background"
                         focusColor={color}
                         value={authData.email}
                         onChange={(e) => setAuthData({ ...authData, email: e.target.value })}
                     />
+                    {errors.email && <FieldError>{errors.email}</FieldError>}
                 </Field>
 
                 <Field>
@@ -73,6 +94,7 @@ export function LoginForm({
                         value={authData.password}
                         onChange={(e) => setAuthData({ ...authData, password: e.target.value })}
                     />
+                    {errors.password && <FieldError>{errors.password}</FieldError>}
                 </Field>
 
                 {error && (
@@ -80,7 +102,7 @@ export function LoginForm({
                 )}
 
                 <Field>
-                    <Button type="submit" focusColor={color}
+                    <Button type="submit" disabled={loading} focusColor={color}
                         style={{
                             background: `${color ?? 'var(--foreground)'}`
                         }}

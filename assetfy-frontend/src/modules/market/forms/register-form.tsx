@@ -6,6 +6,7 @@ import {
     FieldDescription,
     FieldGroup,
     FieldLabel,
+    FieldError,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { signUpInvestor } from "@/services/supabase.service"
@@ -19,7 +20,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select"
-import { usePortalCompany } from "@/hooks/usePortalCompany";
 import { useNavigate } from "react-router-dom"
 import type { Company } from "@/types/company";
 
@@ -29,6 +29,7 @@ type InvestorData = {
     dni: string;
     country: string;
     address: string;
+    address_line: string;
     wallet: string;
     company_id: string;
 };
@@ -50,6 +51,7 @@ type RegisterFormProps = React.ComponentProps<"form"> & {
 export function RegisterForm({
     className,
     color,
+    company,
     ...props
 }: RegisterFormProps) {
     const [step, setStep] = useState(1)
@@ -57,18 +59,20 @@ export function RegisterForm({
     const [done, setDone] = useState(false)
     const [authData, setAuthData] = useState({
         email: "",
-        password: ""
+        password: "",
+        confirmPassword: "",
     })
-    const { company } = usePortalCompany();
     const [investorData, setInvestorData] = useState<InvestorData>({
         first_name: "",
         last_name: "",
         dni: "",
         country: "",
         address: "",
+        address_line: "",
         wallet: "",
         company_id: "",
     });
+    const [errors, setErrors] = useState<Record<string, string>>({});
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -90,18 +94,76 @@ export function RegisterForm({
         })
     }, [step])
 
+    const validateStep1 = (): boolean => {
+        const newErrors: Record<string, string> = {};
+
+        if (!investorData.first_name.trim()) {
+            newErrors.first_name = "El nombre es obligatorio";
+        }
+
+        if (!investorData.last_name.trim()) {
+            newErrors.last_name = "Los apellidos son obligatorios";
+        }
+
+        if (!authData.email.trim()) {
+            newErrors.email = "El email es obligatorio";
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(authData.email)) {
+            newErrors.email = "El email no es válido";
+        }
+
+        if (!authData.password) {
+            newErrors.password = "La contraseña es obligatoria";
+        } else if (authData.password.length < 8) {
+            newErrors.password = "La contraseña debe tener al menos 8 caracteres";
+        }
+
+        if (!authData.confirmPassword) {
+            newErrors.confirmPassword = "Debes confirmar la contraseña";
+        } else if (authData.password !== authData.confirmPassword) {
+            newErrors.confirmPassword = "Las contraseñas no coinciden";
+        }
+
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+    };
+
+    const validateStep2 = (): boolean => {
+        const newErrors: Record<string, string> = {};
+
+        if (!investorData.dni.trim()) {
+            newErrors.dni = "El DNI es obligatorio";
+        } else if (!/^[0-9]{8}[A-Za-z]$/.test(investorData.dni.trim())) {
+            newErrors.dni = "El formato del DNI no es válido (Ej: 12345678A)";
+        }
+
+        if (!investorData.address_line.trim()) {
+            newErrors.address_line = "La dirección fiscal es obligatoria";
+        }
+
+        if (!investorData.country) {
+            newErrors.country = "El país es obligatorio";
+        }
+
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+    };
+
     const handleNext = (e: React.MouseEvent) => {
         e.preventDefault()
+        if (step === 1 && !validateStep1()) return;
         if (step < TOTAL_STEPS) setStep(step + 1)
     }
 
     const handleBack = (e: React.MouseEvent) => {
         e.preventDefault()
+        setErrors({});
         if (step > 1) setStep(step - 1)
     }
 
     const handleSignup = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+        if (!validateStep2()) return;
+
         setStep(3);
 
         try {
@@ -155,6 +217,7 @@ export function RegisterForm({
                                 value={investorData.first_name}
                                 onChange={(e) => setInvestorData({ ...investorData, first_name: e.target.value })}
                             />
+                            {errors.first_name && <FieldError>{errors.first_name}</FieldError>}
                         </Field>
 
                         <Field>
@@ -168,6 +231,7 @@ export function RegisterForm({
                                 value={investorData.last_name}
                                 onChange={(e) => setInvestorData({ ...investorData, last_name: e.target.value })}
                             />
+                            {errors.last_name && <FieldError>{errors.last_name}</FieldError>}
                         </Field>
 
                         <Field>
@@ -181,6 +245,7 @@ export function RegisterForm({
                                 value={authData.email}
                                 onChange={(e) => setAuthData({ ...authData, email: e.target.value })}
                             />
+                            {errors.email && <FieldError>{errors.email}</FieldError>}
                         </Field>
 
                         <Field>
@@ -195,6 +260,7 @@ export function RegisterForm({
                                 onChange={(e) => setAuthData({ ...authData, password: e.target.value })}
                             />
                             <FieldDescription>Al menos 8 caracteres.</FieldDescription>
+                            {errors.password && <FieldError>{errors.password}</FieldError>}
                         </Field>
 
                         <Field>
@@ -205,7 +271,10 @@ export function RegisterForm({
                                 placeholder="·······"
                                 className="bg-background"
                                 focusColor={color}
+                                value={authData.confirmPassword}
+                                onChange={(e) => setAuthData({ ...authData, confirmPassword: e.target.value })}
                             />
+                            {errors.confirmPassword && <FieldError>{errors.confirmPassword}</FieldError>}
                         </Field>
                     </>
                 )}
@@ -217,25 +286,27 @@ export function RegisterForm({
                             <Input
                                 id="dni"
                                 type="text"
-                                placeholder="---"
+                                placeholder="Ej: 12345678A"
                                 className="bg-background"
                                 focusColor={color}
                                 value={investorData.dni}
                                 onChange={(e) => setInvestorData({ ...investorData, dni: e.target.value })}
                             />
+                            {errors.dni && <FieldError>{errors.dni}</FieldError>}
                         </Field>
 
                         <Field>
-                            <FieldLabel htmlFor="address">Dirección</FieldLabel>
+                            <FieldLabel htmlFor="address_line">Dirección fiscal</FieldLabel>
                             <Input
-                                id="address"
+                                id="address_line"
                                 type="text"
                                 placeholder="Ej: Calle Miraflores, 8"
                                 className="bg-background"
                                 focusColor={color}
-                                value={investorData.address}
-                                onChange={(e) => setInvestorData({ ...investorData, address: e.target.value })}
+                                value={investorData.address_line}
+                                onChange={(e) => setInvestorData({ ...investorData, address_line: e.target.value })}
                             />
+                            {errors.address_line && <FieldError>{errors.address_line}</FieldError>}
                         </Field>
 
                         <Field>
@@ -254,6 +325,7 @@ export function RegisterForm({
                                     </SelectGroup>
                                 </SelectContent>
                             </Select>
+                            {errors.country && <FieldError>{errors.country}</FieldError>}
                         </Field>
                     </>
                 )}
@@ -304,7 +376,7 @@ export function RegisterForm({
                             )
                         })}
                         {done && (
-                            <Button className="mt-2 w-full" type="button" onClick={() => navigate("/")}
+                            <Button className="mt-2 w-full" type="button" onClick={() => navigate("/portfolio")}
                                 focusColor={color}
                                 style={{
                                     background: `${color ?? 'var(--foreground)'}`
