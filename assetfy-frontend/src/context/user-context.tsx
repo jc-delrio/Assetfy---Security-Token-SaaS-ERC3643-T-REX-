@@ -12,6 +12,8 @@ export type UserContextType = {
     company: Company | null;
     investor: Investor | null;
     loading: boolean;
+    registering: boolean;
+    setRegistering: (value: boolean) => void;
     refreshCompany: () => Promise<void>;
     refreshInvestor: () => Promise<void>;
 };
@@ -24,6 +26,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     const [company, setCompany] = useState<Company | null>(null);
     const [investor, setInvestor] = useState<Investor | null>(null);
     const [loading, setLoading] = useState(true);
+    const [registering, setRegistering] = useState(false);
 
     const initialized = useRef(false);
     const lastUserProcessed = useRef<string | null | undefined>(undefined);
@@ -111,7 +114,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     }, [user, role]);
 
     return (
-        <UserContext.Provider value={{ user, role, company, investor, loading, refreshCompany, refreshInvestor }}>
+        <UserContext.Provider value={{ user, role, company, investor, loading, registering, setRegistering, refreshCompany, refreshInvestor }}>
             {children}
         </UserContext.Provider>
     );

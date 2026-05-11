@@ -9,7 +9,7 @@ import {
     FieldError,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { signUpInvestor } from "@/services/supabase.service"
+import { signUpInvestor, signOut } from "@/services/supabase.service"
 import { registerInvestor } from "@/services/contracts.service"
 import {
     Select,
@@ -21,6 +21,7 @@ import {
     SelectValue,
 } from "@/components/ui/select"
 import { useNavigate } from "react-router-dom"
+import { useUser } from "@/hooks/useUser"
 import type { Company } from "@/types/company";
 
 type InvestorData = {
@@ -57,6 +58,8 @@ export function RegisterForm({
     const [step, setStep] = useState(1)
     const [loadingStep, setLoadingStep] = useState(0)
     const [done, setDone] = useState(false)
+    const [registered, setRegistered] = useState(false)
+    const [registerError, setRegisterError] = useState("")
     const [authData, setAuthData] = useState({
         email: "",
         password: "",
@@ -73,6 +76,7 @@ export function RegisterForm({
         company_id: "",
     });
     const [errors, setErrors] = useState<Record<string, string>>({});
+    const { setRegistering } = useUser();
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -86,13 +90,22 @@ export function RegisterForm({
         setLoadingStep(0)
         setDone(false)
 
-        LOADING_STEPS.forEach((_, i) => {
+        // Avanza los 3 primeros pasos por timer (2s cada uno)
+        // "¡Todo listo!" queda girando hasta que el backend termine
+        for (let i = 0; i < LOADING_STEPS.length - 1; i++) {
             setTimeout(() => {
                 setLoadingStep(i + 1)
-                if (i === LOADING_STEPS.length - 1) setDone(true)
             }, i * 2000)
-        })
+        }
     }, [step])
+
+    // Completa la animación cuando el backend ha terminado Y los 3 primeros pasos ya avanzaron
+    useEffect(() => {
+        if (loadingStep >= 3 && registered) {
+            setLoadingStep(LOADING_STEPS.length)
+            setDone(true)
+        }
+    }, [loadingStep, registered])
 
     const validateStep1 = (): boolean => {
         const newErrors: Record<string, string> = {};
@@ -165,14 +178,21 @@ export function RegisterForm({
         if (!validateStep2()) return;
 
         setStep(3);
+        setRegistered(false);
+        setRegisterError("");
+        setRegistering(true);
 
         try {
             const res = await signUpInvestor(authData.email, authData.password, "investor");
             if (!res.data.user) throw new Error("Usuario no encontrado");
             await registerInvestor({ ...investorData, id: res.data.user.id });
+            await signOut();
+            setRegistered(true);
         } catch (fetchError: any) {
             console.error("Error al registrar al inversor en el backend:", fetchError);
-            alert("Error al registrar al inversor en el backend");
+            setRegisterError("Ha ocurrido un error al crear tu cuenta. Inténtalo de nuevo.");
+        } finally {
+            setRegistering(false);
         }
     }
 
@@ -376,14 +396,17 @@ export function RegisterForm({
                             )
                         })}
                         {done && (
-                            <Button className="mt-2 w-full" type="button" onClick={() => navigate("/portfolio")}
+                            <Button className="mt-2 w-full" type="button" onClick={() => navigate(`/company/${company?.portal}/login`)}
                                 focusColor={color}
                                 style={{
                                     background: `${color ?? 'var(--foreground)'}`
                                 }}
                             >
-                                Acceder al dashboard
+                                Iniciar sesión
                             </Button>
+                        )}
+                        {registerError && (
+                            <p className="mt-2 text-xs text-center text-red-600">{registerError}</p>
                         )}
                     </div>
                 )}

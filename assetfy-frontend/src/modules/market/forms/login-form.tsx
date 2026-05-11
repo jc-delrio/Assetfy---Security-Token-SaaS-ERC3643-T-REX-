@@ -59,7 +59,7 @@ export function LoginForm({
             setLoading(false);
             return setError("Credenciales incorrectas");
         }
-        if (data.user) navigate("/portfolio");
+        if (data.user) navigate("/projects");
     };
 
     return (
