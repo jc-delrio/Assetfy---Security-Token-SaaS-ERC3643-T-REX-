@@ -10,4 +10,5 @@ export type Project = {
     description: string;
     profitability: number;
     company_id: string;
+    cover_image: string | null;
 };

@@ -6,6 +6,8 @@ import {
     Field,
     FieldGroup,
     FieldLabel,
+    FieldDescription,
+    FieldError,
 } from "@/components/ui/field"
 import { Loader2 } from "lucide-react"
 import { Input } from "@/components/ui/input"
@@ -34,6 +36,9 @@ type ProjectData = {
     profitability: string;
 };
 
+const ALLOWED_IMAGE_TYPES = ["image/png", "image/jpg", "image/jpeg"];
+const MAX_IMAGE_SIZE = 2 * 1024 * 1024; // 2 MB
+
 export function CreateProjectForm({
     className,
     ...props
@@ -50,18 +55,80 @@ export function CreateProjectForm({
         tokenSymbol: "",
         profitability: ""
     });
+    const [coverImage, setCoverImage] = useState<File | null>(null);
+    const [errors, setErrors] = useState<Record<string, string>>({});
 
     const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
 
+    const validate = (): boolean => {
+        const newErrors: Record<string, string> = {};
+
+        if (!projectData.type) {
+            newErrors.type = "El tipo es obligatorio";
+        }
+
+        if (!projectData.region) {
+            newErrors.region = "La región es obligatoria";
+        }
+
+        if (!projectData.projectName.trim()) {
+            newErrors.projectName = "El nombre es obligatorio";
+        }
+
+        if (!projectData.tokenSymbol.trim()) {
+            newErrors.tokenSymbol = "El símbolo es obligatorio";
+        }
+
+        if (!projectData.profitability) {
+            newErrors.profitability = "La rentabilidad es obligatoria";
+        } else if (!Number.isInteger(Number(projectData.profitability))) {
+            newErrors.profitability = "La rentabilidad debe ser un número entero";
+        }
+
+        if (coverImage) {
+            if (!ALLOWED_IMAGE_TYPES.includes(coverImage.type)) {
+                newErrors.coverImage = "Solo se permiten imágenes PNG, JPG o JPEG";
+            } else if (coverImage.size > MAX_IMAGE_SIZE) {
+                newErrors.coverImage = "La imagen no puede superar los 2 MB";
+            }
+        }
+
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+    };
+
+    const uploadCoverImage = async (assetId: string, file: File): Promise<void> => {
+        const formData = new FormData();
+        formData.append("assetId", assetId);
+        formData.append("coverImage", file);
+
+        try {
+            const response = await fetch("http://localhost:3000/api/assets/cover-image", {
+                method: "POST",
+                body: formData,
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                console.error("Error al subir la imagen:", errorData.error);
+            }
+        } catch (error) {
+            console.error("Error al subir la imagen:", error);
+        }
+    };
+
     const handleCreateProject = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+        if (!validate()) return;
+
         setLoading(true);
 
         const companyID = await supabase.auth.getUser().then((res) => { return res.data.user?.id });
 
         if (!companyID) {
             console.error("No se ha encontrado el companyID");
+            setLoading(false);
             return;
         }
 
@@ -75,14 +142,21 @@ export function CreateProjectForm({
         };
 
         const { result } = await registerAsset(companyID, assetData);
-        setLoading(false);
         if (!result) {
+            setLoading(false);
             toast.error("Error al crear el proyecto");
-        } else {
-            toast.success("Proyecto creado con éxito");
-            await refreshProjects();
-            navigate("/projects");
+            return;
         }
+
+        // Subir imagen de portada si existe
+        if (coverImage && result.assetId) {
+            await uploadCoverImage(result.assetId, coverImage);
+        }
+
+        setLoading(false);
+        toast.success("Proyecto creado con éxito");
+        await refreshProjects();
+        navigate("/projects");
     };
 
     return (
@@ -104,6 +178,7 @@ export function CreateProjectForm({
                             </SelectGroup>
                         </SelectContent>
                     </Select>
+                    {errors.type && <FieldError>{errors.type}</FieldError>}
                 </Field>
 
                 <Field className="md:col-span-6 col-span-12">
@@ -121,7 +196,9 @@ export function CreateProjectForm({
                             </SelectGroup>
                         </SelectContent>
                     </Select>
+                    {errors.region && <FieldError>{errors.region}</FieldError>}
                 </Field>
+
                 <Field className="col-span-12">
                     <FieldLabel htmlFor="projectName">Nombre</FieldLabel>
                     <Input
@@ -133,6 +210,7 @@ export function CreateProjectForm({
                         onChange={(e) => setProjectData({ ...projectData, projectName: e.target.value })}
                         focusColor={company?.color}
                     />
+                    {errors.projectName && <FieldError>{errors.projectName}</FieldError>}
                 </Field>
 
                 <Field className="col-span-12">
@@ -156,6 +234,7 @@ export function CreateProjectForm({
                         onChange={(e) => setProjectData({ ...projectData, tokenSymbol: e.target.value })}
                         focusColor={company?.color}
                     />
+                    {errors.tokenSymbol && <FieldError>{errors.tokenSymbol}</FieldError>}
                 </Field>
 
                 <Field className="md:col-span-6 col-span-12">
@@ -163,16 +242,31 @@ export function CreateProjectForm({
                     <Input
                         id="profitability"
                         type="number"
-                        placeholder="0,00"
+                        step="1"
+                        placeholder="0"
                         className="bg-background"
                         value={projectData.profitability}
                         onChange={(e) => setProjectData({ ...projectData, profitability: e.target.value })}
                         focusColor={company?.color}
                     />
+                    {errors.profitability && <FieldError>{errors.profitability}</FieldError>}
+                </Field>
+
+                <Field className="col-span-12">
+                    <FieldLabel htmlFor="coverImage">Imagen de portada</FieldLabel>
+                    <Input
+                        id="coverImage"
+                        type="file"
+                        accept="image/png,image/jpg,image/jpeg"
+                        className="pt-2"
+                        onChange={(e) => setCoverImage(e.target.files?.[0] ?? null)}
+                    />
+                    <FieldDescription>PNG, JPG o JPEG. Máximo 2 MB.</FieldDescription>
+                    {errors.coverImage && <FieldError>{errors.coverImage}</FieldError>}
                 </Field>
 
                 <div className="col-span-12 flex justify-end">
-                    <Button type="submit" focusColor={company?.color} className="w-max flex items-center gap-2">
+                    <Button type="submit" disabled={loading} focusColor={company?.color} className="w-max flex items-center gap-2">
                         {loading ? (
                             <>
                                 <Loader2 className="animate-spin" />
