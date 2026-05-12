@@ -100,9 +100,48 @@ export const registerAsset = async (req, res) => {
         console.log(`      Tx     : ${tx.hash}`);
         console.log(`${'═'.repeat(60)}\n`);
 
-        res.json({ success: true, tokenAddress: newTokenAddress, txHash: tx.hash });
+        res.json({ success: true, assetId: data[0].id, tokenAddress: newTokenAddress, txHash: tx.hash });
 
     } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+};
+
+export const uploadCoverImage = async (req, res) => {
+    try {
+        const { assetId } = req.body;
+        const file = req.file;
+
+        if (!assetId || !file) {
+            return res.status(400).json({ error: "assetId y archivo son obligatorios" });
+        }
+
+        const fileExt = file.originalname.split(".").pop();
+        const filePath = `${assetId}.${fileExt}`;
+
+        const { error: uploadError } = await supabase.storage
+            .from("asset_cover_images")
+            .upload(filePath, file.buffer, {
+                contentType: file.mimetype,
+                upsert: true,
+            });
+
+        if (uploadError) throw new Error(`Error al subir imagen: ${uploadError.message}`);
+
+        const { data: urlData } = supabase.storage
+            .from("asset_cover_images")
+            .getPublicUrl(filePath);
+
+        const { error: updateError } = await supabase
+            .from("assets")
+            .update({ cover_image: urlData.publicUrl })
+            .eq("id", assetId);
+
+        if (updateError) throw new Error(`Error al actualizar asset: ${updateError.message}`);
+
+        res.json({ success: true, coverImageUrl: urlData.publicUrl });
+    } catch (error) {
+        console.error("Error al subir cover image:", error);
         res.status(500).json({ error: error.message });
     }
 };
