@@ -1,3 +1,5 @@
+const API_URL = import.meta.env.VITE_API_URL;
+
 // *** Company Register ***
 export const registerCompany = async (companyData: any, logo?: File | null) => {
     try {
@@ -5,7 +7,7 @@ export const registerCompany = async (companyData: any, logo?: File | null) => {
         formData.append("companyData", JSON.stringify(companyData));
         if (logo) formData.append("logo", logo);
 
-        const response = await fetch('http://localhost:3000/api/companies/register', {
+        const response = await fetch(`${API_URL}/api/companies/register`, {
             method: 'POST',
             body: formData
         });
@@ -28,7 +30,7 @@ export const registerCompany = async (companyData: any, logo?: File | null) => {
 // *** Asset Register ***
 export const registerAsset = async (companyID: string, assetData: any) => {
     try {
-        const response = await fetch('http://localhost:3000/api/assets/register', {
+        const response = await fetch(`${API_URL}/api/assets/register`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ companyID, assetData })
@@ -56,7 +58,7 @@ export const startFinancing = async (companyId: string, tokenAddress: string, am
     try {
         console.log("Token Address: ", tokenAddress, "Amount: ", amount, "Price: ", price, "Supply: ", supply, "Min Investment: ", minInvestment, "Max Investment: ", maxInvestment, "Allow Rejects: ", allowRejects);
 
-        const response = await fetch('http://localhost:3000/api/sto/start', {
+        const response = await fetch(`${API_URL}/api/sto/start`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ companyId, tokenAddress, amount, price, supply, minInvestment, maxInvestment, allowRejects })
@@ -80,7 +82,7 @@ export const startFinancing = async (companyId: string, tokenAddress: string, am
 
 export const completeFinancing = async (companyId: string, tokenAddress: string) => {
     try {
-        const response = await fetch('http://localhost:3000/api/sto/complete', {
+        const response = await fetch(`${API_URL}/api/sto/complete`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ companyId, tokenAddress })
@@ -104,7 +106,7 @@ export const completeFinancing = async (companyId: string, tokenAddress: string)
 
 export const cancelFinancing = async (companyId: string, tokenAddress: string) => {
     try {
-        const response = await fetch('http://localhost:3000/api/sto/cancel', {
+        const response = await fetch(`${API_URL}/api/sto/cancel`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ companyId, tokenAddress })
@@ -128,7 +130,7 @@ export const cancelFinancing = async (companyId: string, tokenAddress: string) =
 
 export const endFinancing = async (companyId: string, tokenAddress: string) => {
     try {
-        const response = await fetch('http://localhost:3000/api/sto/end', {
+        const response = await fetch(`${API_URL}/api/sto/end`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ companyId, tokenAddress })
@@ -152,7 +154,7 @@ export const endFinancing = async (companyId: string, tokenAddress: string) => {
 
 export const pauseFinancing = async (companyId: string, tokenAddress: string) => {
     try {
-        const response = await fetch('http://localhost:3000/api/sto/pause', {
+        const response = await fetch(`${API_URL}/api/sto/pause`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ companyId, tokenAddress })
@@ -176,7 +178,7 @@ export const pauseFinancing = async (companyId: string, tokenAddress: string) =>
 
 export const unpauseFinancing = async (companyId: string, tokenAddress: string) => {
     try {
-        const response = await fetch('http://localhost:3000/api/sto/unpause', {
+        const response = await fetch(`${API_URL}/api/sto/unpause`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ companyId, tokenAddress })
@@ -200,7 +202,7 @@ export const unpauseFinancing = async (companyId: string, tokenAddress: string) 
 
 export const invest = async (companyId: string, userId: string, tokenAddress: string, amount: number, price: number) => {
     try {
-        const response = await fetch('http://localhost:3000/api/sto/invest', {
+        const response = await fetch(`${API_URL}/api/sto/invest`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -230,7 +232,7 @@ export const invest = async (companyId: string, userId: string, tokenAddress: st
 
 // *** Investor Account Update ***
 export const updateInvestorAccount = async (investorId: string, first_name: string, last_name: string) => {
-    const response = await fetch('http://localhost:3000/api/investor/account', {
+    const response = await fetch(`${API_URL}/api/investor/account`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ investorId, first_name, last_name })
@@ -250,7 +252,7 @@ export const updateInvestorAccount = async (investorId: string, first_name: stri
 // *** Investor Register ***
 export const registerInvestor = async (investorData: any) => {
     try {
-        const response = await fetch('http://localhost:3000/api/investor/register', {
+        const response = await fetch(`${API_URL}/api/investor/register`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ investorData })
