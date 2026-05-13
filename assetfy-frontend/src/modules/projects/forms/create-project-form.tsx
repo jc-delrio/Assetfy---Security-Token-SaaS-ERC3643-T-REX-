@@ -104,7 +104,7 @@ export function CreateProjectForm({
         formData.append("coverImage", file);
 
         try {
-            const response = await fetch("http://localhost:3000/api/assets/cover-image", {
+            const response = await fetch(`${import.meta.env.VITE_API_URL}/api/assets/cover-image`, {
                 method: "POST",
                 body: formData,
             });
