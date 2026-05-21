@@ -53,10 +53,12 @@ export default function DetailsPage() {
                     </div>
                     {role === "company" && (
                         <div className="flex gap-2">
-                            <Button focusColor={company?.color}>
-                                <Pencil />
-                                Editar
-                            </Button>
+                            <Link to={`/projects/${project.id}/edit`}>
+                                <Button focusColor={company?.color}>
+                                    <Pencil />
+                                    Editar
+                                </Button>
+                            </Link>
                         </div>
                     )}
                 </div>
