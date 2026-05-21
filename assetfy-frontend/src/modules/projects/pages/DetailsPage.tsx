@@ -2,12 +2,39 @@ import DashboardLayout from "@/components/layouts/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { ArrowLeft, Building2, FileText, Pencil } from "lucide-react";
-import { Link } from "react-router-dom";
+import { ArrowLeft, Building2, Pencil } from "lucide-react";
+import { Link, useParams, Navigate } from "react-router-dom";
 import { useUser } from "@/hooks/useUser";
+import { useProjects } from "@/hooks/useProjects";
+import { useFinancings } from "@/hooks/useFinancings";
+import { projectStatusMap } from "../utils/project-status";
+import { projectTypeMap } from "../utils/project-type";
+import { formatCurrency, formatNumber, formatPercentage } from "@/utils/format-number";
 
 export default function DetailsPage() {
     const { role, company } = useUser();
+    const { id } = useParams<{ id: string }>();
+    const { projects, loading } = useProjects();
+    const { financings } = useFinancings();
+
+    const project = projects.find((p) => p.id === id);
+    const financing = financings.find((f) => f.asset_id === id);
+
+    if (loading) {
+        return (
+            <DashboardLayout>
+                <div className="flex items-center justify-center h-64">
+                    <p className="text-neutral-500">Cargando proyecto...</p>
+                </div>
+            </DashboardLayout>
+        );
+    }
+
+    if (!project) {
+        return <Navigate to="/projects" replace />;
+    }
+
+    const TypeIcon = projectTypeMap[project.type]?.icon ?? Building2;
 
     return (
         <DashboardLayout>
@@ -21,7 +48,7 @@ export default function DetailsPage() {
                         </Link>
 
                         <div>
-                            <p className="font-medium">Título del proyecto</p>
+                            <p className="font-medium">{project.name}</p>
                         </div>
                     </div>
                     {role === "company" && (
@@ -39,19 +66,27 @@ export default function DetailsPage() {
                         <Card>
                             <CardHeader>
                                 <div
-                                    className="relative w-full h-80 rounded"
+                                    className="relative w-full h-80 rounded overflow-hidden"
                                     style={{
                                         backgroundColor: company?.color
                                             ? `${company.color}80`
                                             : "hsl(var(--primary) / 0.5)",
                                     }}
                                 >
+                                    {project.cover_image && (
+                                        <img
+                                            src={project.cover_image}
+                                            alt={project.name}
+                                            className="w-full h-full object-cover"
+                                        />
+                                    )}
+
                                     <div className="absolute top-2 left-2 px-4 py-2 rounded-md text-xs bg-blue-100/80 backdrop-blur-xl text-blue-600">
-                                        <p>Activo</p>
+                                        <p>{projectStatusMap[project.status]?.label ?? project.status}</p>
                                     </div>
 
                                     <div className="absolute top-2 right-2 px-4 py-2 rounded-md text-xs bg-neutral-800/80 backdrop-blur-xl text-white">
-                                        <p>#ASSY1</p>
+                                        <p>#{project.symbol}</p>
                                     </div>
                                 </div>
                             </CardHeader>
@@ -60,10 +95,10 @@ export default function DetailsPage() {
                             <CardHeader>
                                 <div className="flex items-center gap-3">
                                     <div className="flex flex-col">
-                                        <p className="font-medium">Nombre del proyecto</p>
+                                        <p className="font-medium">{project.name}</p>
                                         <div className="flex items-center gap-2 text-neutral-500">
-                                            <Building2 size={14} />
-                                            <p className="text-sm">Inmobiliario</p>
+                                            <TypeIcon size={14} />
+                                            <p className="text-sm">{projectTypeMap[project.type]?.label ?? project.type}</p>
                                         </div>
                                     </div>
                                 </div>
@@ -72,40 +107,15 @@ export default function DetailsPage() {
                                 <div className="flex flex-col gap-1">
                                     <div className="flex items-center justify-between">
                                         <p className="text-neutral-500">Supply disponible:</p>
-                                        <p className="font-medium">20.000<span className="text-neutral-500 font-light">/200.000</span></p>
+                                        <p className="font-medium">{financing ? formatNumber(financing.available_supply) : "-"}</p>
                                     </div>
                                     <div className="flex items-center justify-between">
                                         <p className="text-neutral-500">Precio token:</p>
-                                        <p className="font-medium">100 €</p>
+                                        <p className="font-medium">{financing ? formatCurrency(financing.price) : "-"}</p>
                                     </div>
                                     <div className="flex items-center justify-between">
                                         <p className="text-neutral-500">Rentabilidad:</p>
-                                        <p className="font-medium">20,00 %</p>
-                                    </div>
-                                </div>
-                            </CardContent>
-                        </Card>
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>
-                                    Documentos
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <div className="flex flex-col gap-4">
-                                    <div className="flex items-center justify-between">
-                                        <div className="flex items-center gap-2">
-                                            <FileText size={18} />
-                                            <p className="font-medium">Whitepaper</p>
-                                        </div>
-                                        <p className="text-neutral-500 text-sm font-light hover:underline">Ver documento</p>
-                                    </div>
-                                    <div className="flex items-center justify-between">
-                                        <div className="flex items-center gap-2">
-                                            <FileText size={18} />
-                                            <p className="font-medium">Document</p>
-                                        </div>
-                                        <p className="text-neutral-500 text-sm font-light hover:underline">Ver documento</p>
+                                        <p className="font-medium">{formatPercentage(project.profitability)}</p>
                                     </div>
                                 </div>
                             </CardContent>
@@ -118,7 +128,7 @@ export default function DetailsPage() {
                             </CardHeader>
                             <CardContent>
                                 <CardDescription>
-                                    Descripción sobre el funcionamiento del proyecto. sobre el funcionamiento del proyecto sobre el funcionamiento del proyecto sobre el funcionamiento del proyecto sobre el funcionamiento del proyecto sobre el funcionamiento del proyecto.
+                                    {project.description || "Sin descripción"}
                                 </CardDescription>
                             </CardContent>
                         </Card>
@@ -138,11 +148,11 @@ export default function DetailsPage() {
                                         </div>
                                         <div className="flex items-center justify-between">
                                             <p>Inversión mínima:</p>
-                                            <p>100 €</p>
+                                            <p>{financing ? formatCurrency(financing.min_invest) : "-"}</p>
                                         </div>
                                         <div className="flex items-center justify-between">
                                             <p>Inversión máxima:</p>
-                                            <p>5.000 €</p>
+                                            <p>{financing ? formatCurrency(financing.max_invest) : "-"}</p>
                                         </div>
                                     </CardDescription>
                                 </CardHeader>

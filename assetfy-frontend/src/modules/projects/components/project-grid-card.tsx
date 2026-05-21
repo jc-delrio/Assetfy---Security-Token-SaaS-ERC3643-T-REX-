@@ -5,11 +5,13 @@ import { projectStatusMap } from "../utils/project-status";
 import { projectTypeMap } from "../utils/project-type";
 import { formatCurrency, formatNumber, formatPercentage } from "@/utils/format-number";
 import type { Project } from "../../../types/project";
+import type { Financing } from "@/types/financing";
 import { Link } from "react-router-dom";
 
 type ProjectGridProps = Project & {
     color?: string;
     portal?: string;
+    financing?: Financing;
 };
 
 export default function ProjectGridCard({
@@ -19,43 +21,48 @@ export default function ProjectGridCard({
     symbol,
     type,
     profitability,
-    status
+    status,
+    cover_image,
+    financing,
 }: ProjectGridProps) {
     return (
         <Card className="rounded-xl">
             <CardHeader>
-                <div className="relative w-full h-44 rounded-lg bg-gray-100">
-                    <div className="absolute top-2 left-2 px-4 py-2 rounded-md text-xs bg-blue-100/80 backdrop-blur-xl text-blue-600">
+                <div className="relative w-full h-44 rounded-lg bg-gray-100 overflow-hidden">
+                    {cover_image && (
+                        <img
+                            src={cover_image}
+                            alt={name}
+                            className="w-full h-full object-cover"
+                        />
+                    )}
+
+                    <div className="absolute top-2 left-2 px-4 py-2 rounded-md text-xs bg-blue-100/70 backdrop-blur-lg text-blue-600">
                         <p>{projectStatusMap[status]?.label}</p>
                     </div>
 
-                    <div className="absolute top-2 right-2 px-4 py-2 rounded-md text-xs bg-neutral-800/80 backdrop-blur-xl text-white">
+                    <div className="absolute top-2 right-2 px-4 py-2 rounded-md text-xs bg-neutral-800/40 backdrop-blur-lg text-white">
                         <p>#{symbol}</p>
                     </div>
                 </div>
             </CardHeader>
             <CardContent>
                 <div className="flex flex-col gap-4">
-                    <div className="flex items-center gap-3">
-                        <div>
-                            <div className="w-10 h-10 rounded-full bg-gray-100"></div>
-                        </div>
-                        <div className="flex flex-col">
-                            <p className="font-medium">{name}</p>
-                            <div className="flex items-center gap-2 text-neutral-500">
-                                <Building2 size={14} />
-                                <p className="text-sm">{projectTypeMap[type]?.label}</p>
-                            </div>
+                    <div className="flex flex-col">
+                        <p className="font-medium">{name}</p>
+                        <div className="flex items-center gap-2 text-neutral-500">
+                            <Building2 size={14} />
+                            <p className="text-sm">{projectTypeMap[type]?.label}</p>
                         </div>
                     </div>
                     <div className="flex flex-col gap-1">
                         <div className="flex items-center justify-between">
                             <p className="text-neutral-500">Supply disponible:</p>
-                            <p className="font-medium">{formatNumber(0)}</p>
+                            <p className="font-medium">{financing ? formatNumber(financing.available_supply) : "-"}</p>
                         </div>
                         <div className="flex items-center justify-between">
                             <p className="text-neutral-500">Precio token:</p>
-                            <p className="font-medium">{formatCurrency(0)}</p>
+                            <p className="font-medium">{financing ? formatCurrency(financing.price) : "-"}</p>
                         </div>
                         <div className="flex items-center justify-between">
                             <p className="text-neutral-500">Rentabilidad:</p>
