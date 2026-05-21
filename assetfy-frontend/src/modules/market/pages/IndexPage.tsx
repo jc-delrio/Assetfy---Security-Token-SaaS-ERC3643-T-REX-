@@ -3,21 +3,29 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Globe, Image, Loader2 } from "lucide-react";
 import ProjectsList from "../components/projects-list";
-import { getProjects } from "@/services/supabase.service";
+import { getProjectsByCompanyId, getFinancings } from "@/services/supabase.service";
 import { usePortalCompany } from "@/hooks/usePortalCompany";
 import type { Project } from "@/types/project";
+import type { Financing } from "@/types/financing";
 
 export default function IndexPage() {
     const { company, loading: loadingCompany } = usePortalCompany();
     const [projects, setProjects] = useState<Project[]>([]);
+    const [financings, setFinancings] = useState<Financing[]>([]);
     const [loadingProjects, setLoadingProjects] = useState(true);
 
     const loadProjects = useCallback(async () => {
         if (!company?.id) return;
         setLoadingProjects(true);
         try {
-            const projectsData = await getProjects(company.id);
+            const projectsData = await getProjectsByCompanyId(company.id, ["active", "financing"]);
             setProjects(projectsData);
+
+            if (projectsData.length > 0) {
+                const projectIds = projectsData.map((p) => p.id);
+                const financingsData = await getFinancings(projectIds);
+                setFinancings(financingsData);
+            }
         } catch (error) {
             console.error("Error loading projects:", error);
         } finally {
@@ -98,7 +106,7 @@ export default function IndexPage() {
             </div>
 
             {/* Projects List */}
-            <ProjectsList projects={projects} color={company?.color} loading={loadingProjects} />
+            <ProjectsList projects={projects} financings={financings} color={company?.color} loading={loadingProjects} />
         </div>
     )
 }
