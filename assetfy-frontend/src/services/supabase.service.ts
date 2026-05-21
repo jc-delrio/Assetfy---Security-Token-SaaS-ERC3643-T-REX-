@@ -222,6 +222,15 @@ export const getProjectsByCompanyId = async (companyId: string, statusFilter?: s
     return data as Project[];
 };
 
+export const updateAsset = async (assetId: string, fields: { name?: string; description?: string }) => {
+    const { error } = await supabase
+        .from("assets")
+        .update(fields)
+        .eq("id", assetId);
+
+    if (error) throw new Error(error.message);
+};
+
 export const updateCompanyAccount = async (companyId: string, name: string) => {
     const { error } = await supabase
         .from("companies")
