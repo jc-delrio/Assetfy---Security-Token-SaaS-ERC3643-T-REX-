@@ -24,12 +24,16 @@ export default function DetailsPage() {
     const project = projects.find((p) => p.id === id);
     const financing = financings.find((f) => f.asset_id === id);
 
+    const projectFinancings = financings
+        .filter((f) => f.asset_id === id)
+        .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+
     const financingIndexMap = new Map(
-        financings
-            .filter((f) => f.asset_id === id)
-            .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
-            .map((f, i) => [f.id, i + 1])
+        projectFinancings.map((f, i) => [f.id, i + 1])
     );
+
+    const totalAmount = projectFinancings.reduce((sum, f) => sum + f.amount, 0);
+    const totalInvested = investments.reduce((sum, inv) => sum + inv.amount * inv.price, 0);
 
     useEffect(() => {
         if (!id) return;
@@ -164,41 +168,44 @@ export default function DetailsPage() {
                                     <CardDescription>
                                         <div className="flex items-center justify-between">
                                             <p>Recaudado:</p>
-                                            <p className="font-medium text-neutral-900">180.000<span className="font-normal text-neutral-500">/200.000 €</span></p>
-                                        </div>
-                                        <div className="flex items-center justify-between">
-                                            <p>Inversión mínima:</p>
-                                            <p>{financing ? formatCurrency(financing.min_invest) : "-"}</p>
-                                        </div>
-                                        <div className="flex items-center justify-between">
-                                            <p>Inversión máxima:</p>
-                                            <p>{financing ? formatCurrency(financing.max_invest) : "-"}</p>
+                                            <p className="font-medium text-neutral-900">{formatCurrency(totalInvested).replace("€", "").trim()}<span className="font-normal text-neutral-500">/{formatCurrency(totalAmount)}</span></p>
                                         </div>
                                     </CardDescription>
                                 </CardHeader>
                                 <Separator />
                                 <CardContent>
-                                    <div className="flex flex-col gap-6">
-                                        <div className="flex flex-col gap-2">
-                                            <div className="flex md:flex-row flex-col md:gap-0 gap-2 md:items-center items-start justify-between">
-                                                <p className="text-neutral-500">#2 · Abierta el 12 de marzo de 2026</p>
-                                                <p className="font-medium">80.000<span className="font-normal text-neutral-500">/100.000 €</span></p>
-                                            </div>
-                                            <div className="relative w-full h-2 bg-neutral-100 rounded-full">
-                                                <div className="absolute w-[80%] h-2 bg-emerald-600 rounded-full"></div>
-                                            </div>
+                                    {projectFinancings.length === 0 ? (
+                                        <div className="flex flex-col items-center justify-center py-8 text-center">
+                                            <Receipt size={36} strokeWidth={1} className="text-neutral-300 mb-3" />
+                                            <p className="text-neutral-500 font-medium text-sm">No hay financiaciones</p>
+                                            <p className="text-neutral-400 text-xs mt-1">Aún no se han registrado financiaciones en este proyecto</p>
                                         </div>
-
-                                        <div className="flex flex-col gap-2">
-                                            <div className="flex md:flex-row flex-col md:gap-0 gap-2 md:items-center items-start justify-between">
-                                                <p className="text-neutral-500">#1 · Abierta el 1 de febrero de 2026</p>
-                                                <p className="font-medium">100.000<span className="font-normal text-neutral-500">/100.000 €</span></p>
-                                            </div>
-                                            <div className="relative w-full h-2 bg-neutral-100 rounded-full">
-                                                <div className="absolute w-full h-2 bg-emerald-600 rounded-full"></div>
-                                            </div>
+                                    ) : (
+                                        <div className="flex flex-col gap-6">
+                                            {[...projectFinancings].reverse().map((fin) => {
+                                                const index = financingIndexMap.get(fin.id) ?? 0;
+                                                const progress = fin.amount > 0 ? Math.min((fin.funds / fin.amount) * 100, 100) : 0;
+                                                const d = new Date(fin.created_at);
+                                                const dateStr = `${d.getDate()} ${d.toLocaleDateString("es-ES", { month: "long" })} ${d.getFullYear()}`;
+                                                return (
+                                                    <div key={fin.id} className="flex flex-col gap-2">
+                                                        <div className="flex md:flex-row flex-col md:gap-0 gap-2 md:items-center items-start justify-between">
+                                                            <p className="text-neutral-500">#{index} · {dateStr}</p>
+                                                            <p className="font-medium">{formatCurrency(fin.funds).replace("€", "").trim()}<span className="font-normal text-neutral-500">/{formatCurrency(fin.amount)}</span></p>
+                                                        </div>
+                                                        <div className="relative w-full h-2 bg-neutral-100 rounded-full">
+                                                            <div className="absolute h-2 bg-emerald-600 rounded-full" style={{ width: `${progress}%` }}></div>
+                                                        </div>
+                                                        <div className="flex gap-4 text-xs text-neutral-500">
+                                                            <p>Precio: <span className="font-medium text-neutral-700">{formatCurrency(fin.price)}</span></p>
+                                                            <p>Mín: <span className="font-medium text-neutral-700">{formatCurrency(fin.min_invest)}</span></p>
+                                                            <p>Máx: <span className="font-medium text-neutral-700">{formatCurrency(fin.max_invest)}</span></p>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
                                         </div>
-                                    </div>
+                                    )}
                                 </CardContent>
                             </Card>
                             <Card>

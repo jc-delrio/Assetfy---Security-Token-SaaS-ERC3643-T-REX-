@@ -7,10 +7,9 @@ export function formatNumber(value: number): string {
 }
 
 export function formatCurrency(value: number): string {
-    return new Intl.NumberFormat("es-ES", {
-        style: "currency",
-        currency: "EUR",
-    }).format(value);
+    const parts = value.toFixed(2).split(".");
+    const intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    return `${intPart},${parts[1]} €`;
 }
 
 export function formatPercentage(value: number): string {
