@@ -1,24 +1,42 @@
+import { useState, useEffect } from "react";
 import DashboardLayout from "@/components/layouts/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { ArrowLeft, Building2, Pencil } from "lucide-react";
+import { ArrowLeft, Building2, Pencil, Receipt } from "lucide-react";
 import { Link, useParams, Navigate } from "react-router-dom";
 import { useUser } from "@/hooks/useUser";
 import { useProjects } from "@/hooks/useProjects";
 import { useFinancings } from "@/hooks/useFinancings";
+import { getInvestmentsByAssetId } from "@/services/supabase.service";
 import { projectStatusMap } from "../utils/project-status";
 import { projectTypeMap } from "../utils/project-type";
 import { formatCurrency, formatNumber, formatPercentage } from "@/utils/format-number";
+import type { Investment } from "@/types/investment";
 
 export default function DetailsPage() {
     const { role, company } = useUser();
     const { id } = useParams<{ id: string }>();
     const { projects, loading } = useProjects();
     const { financings } = useFinancings();
+    const [investments, setInvestments] = useState<Investment[]>([]);
 
     const project = projects.find((p) => p.id === id);
     const financing = financings.find((f) => f.asset_id === id);
+
+    const financingIndexMap = new Map(
+        financings
+            .filter((f) => f.asset_id === id)
+            .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
+            .map((f, i) => [f.id, i + 1])
+    );
+
+    useEffect(() => {
+        if (!id) return;
+        getInvestmentsByAssetId(id)
+            .then(setInvestments)
+            .catch((error) => console.error("Error fetching investments:", error));
+    }, [id]);
 
     if (loading) {
         return (
@@ -190,11 +208,38 @@ export default function DetailsPage() {
                                     </CardTitle>
                                 </CardHeader>
                                 <CardContent>
-                                    <div className="grid grid-cols-12 md:gap-0 gap-2 items-center border rounded-lg p-4">
-                                        <p className="md:col-span-6 col-span-12 font-medium">Nombre Apellido Apellido</p>
-                                        <p className="md:col-span-3 col-span-6 font-medium">5.000 €</p>
-                                        <p className="md:col-span-3 col-span-6 font-medium">500 <span className="font-normal text-neutral-500">#ASSY1</span></p>
-                                    </div>
+                                    {investments.length === 0 ? (
+                                        <div className="flex flex-col items-center justify-center py-8 text-center">
+                                            <Receipt size={36} strokeWidth={1} className="text-neutral-300 mb-3" />
+                                            <p className="text-neutral-500 font-medium text-sm">No hay inversiones</p>
+                                            <p className="text-neutral-400 text-xs mt-1">Aún no se han registrado inversiones en este proyecto</p>
+                                        </div>
+                                    ) : (
+                                        <div className="flex flex-col gap-2">
+                                            {investments.map((inv) => (
+                                                <div key={inv.id} className="flex flex-col border rounded-lg p-4 gap-2">
+                                                    <div className="flex items-center justify-between">
+                                                        <p className="font-medium">{inv.investor.first_name} {inv.investor.last_name}</p>
+                                                        <p className="text-xs text-neutral-400">#{financingIndexMap.get(inv.financing_id) ?? "-"} · {(() => { const d = new Date(inv.created_at); return `${d.getDate()} ${d.toLocaleDateString("es-ES", { month: "long" })} ${d.getFullYear()}`; })()}</p>
+                                                    </div>
+                                                    <div className="grid grid-cols-12 gap-2">
+                                                        <div className="md:col-span-4 col-span-6">
+                                                            <p className="text-xs text-neutral-500">Precio</p>
+                                                            <p className="font-medium">{formatCurrency(inv.price)}</p>
+                                                        </div>
+                                                        <div className="md:col-span-4 col-span-6">
+                                                            <p className="text-xs text-neutral-500">Tokens</p>
+                                                            <p className="font-medium">{formatNumber(inv.amount)} <span className="font-normal text-neutral-500">#{project.symbol}</span></p>
+                                                        </div>
+                                                        <div className="md:col-span-4 col-span-12">
+                                                            <p className="text-xs text-neutral-500">Total</p>
+                                                            <p className="font-medium">{formatCurrency(inv.amount * inv.price)}</p>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
                                 </CardContent>
                             </Card>
                         </div>

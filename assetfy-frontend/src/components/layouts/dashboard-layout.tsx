@@ -29,9 +29,11 @@ function DashboardLayout({ children }: DashboardLayoutProps) {
             {/* Topbar */}
             <div className="w-full h-18 flex justify-center bg-background border-b relative z-50">
                 <div className="w-full max-w-7xl flex items-center justify-between px-4">
-                    <a href="/projects" className="flex items-start gap-2 font-medium">
-                        {company?.logo ? <img src={company.logo} className="object-cover" style={{ width: '70px', height: 'auto' }} alt="Company Logo" /> : <Image size={60} className="text-gray-200" />}
-                    </a>
+                    <div className="w-12 h-12">
+                        <a href="/projects" className="flex items-start gap-2 font-medium">
+                            {company?.logo ? <img src={company.logo} className="object-cover" alt="Company Logo" /> : <Image size={40} className="text-gray-200" />}
+                        </a>
+                    </div>
 
                     <div className="md:flex hidden items-center gap-2">
                         {filteredNavItems.map(item => (
