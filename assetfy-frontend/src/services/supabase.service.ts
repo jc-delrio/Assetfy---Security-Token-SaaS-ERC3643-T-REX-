@@ -9,6 +9,7 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey)
 import type { Project } from "@/types/project";
 import type { Company } from '@/types/company';
 import type { Investor } from '@/types/investor';
+import type { Investment } from '@/types/investment';
 import type { Portal } from '@/types/portal';
 
 export const signUpUser = async (email: string, password: string, role: string) => {
@@ -250,4 +251,16 @@ export const updateUserPassword = async (password: string) => {
     const { data, error } = await supabase.auth.updateUser({ password });
     if (error) throw new Error(error.message);
     return data;
+};
+
+export const getInvestmentsByAssetId = async (assetId: string): Promise<Investment[]> => {
+    const response = await fetch(`${import.meta.env.VITE_API_URL}/api/assets/investments?assetId=${assetId}`);
+
+    if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Error al obtener inversiones");
+    }
+
+    const data = await response.json();
+    return data.investments as Investment[];
 };
