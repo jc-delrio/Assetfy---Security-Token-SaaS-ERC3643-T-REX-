@@ -10,6 +10,7 @@ import { invest } from "@/services/contracts.service";
 import type { Project } from "@/types/project";
 import type { Financing } from "@/types/financing";
 import { useFinancings } from "@/hooks/useFinancings";
+import { formatCurrency } from "@/utils/format-number";
 
 interface ActionFinancingInvestorFormProps {
     companyId: string;
@@ -22,6 +23,7 @@ export function ActionFinancingInvestorForm({ companyId, userId, project, financ
     const { refreshFinancings } = useFinancings();
 
     const [amount, setAmount] = useState("0");
+    const [isInvesting, setIsInvesting] = useState(false);
     const [isOpen, setIsOpen] = useState(false);
 
     useEffect(() => {
@@ -39,6 +41,7 @@ export function ActionFinancingInvestorForm({ companyId, userId, project, financ
             return;
         }
         try {
+            setIsInvesting(true);
             const { result } = await invest(companyId, userId, project.address, parseInt(amount), financing.price);
             if (result) {
                 toast.success("Inversión realizada correctamente");
@@ -50,6 +53,8 @@ export function ActionFinancingInvestorForm({ companyId, userId, project, financ
         } catch (error) {
             console.error("Error al realizar la inversión:", error);
             toast.error("Error al realizar la inversión");
+        } finally {
+            setIsInvesting(false);
         }
     }
 
@@ -86,19 +91,32 @@ export function ActionFinancingInvestorForm({ companyId, userId, project, financ
                                     <DialogHeader>
                                         <DialogTitle>Invertir</DialogTitle>
                                         <DialogDescription>
+                                            Participaciones:
                                             <Input
                                                 type="number"
                                                 placeholder="Cantidad"
                                                 value={amount}
                                                 onChange={(e) => setAmount(e.target.value)}
                                             />
+                                            {parseInt(amount) > 0 && (
+                                                <div className="flex flex-col gap-2 mt-2">
+                                                    <span className="flex justify-between mt-2">
+                                                        <p>Precio por participación:</p>
+                                                        <p>{formatCurrency(financing.price)}</p>
+                                                    </span>
+                                                    <span className="flex justify-between mt-2 font-semibold">
+                                                        <p>Total a pagar:</p>
+                                                        <p>{formatCurrency(parseInt(amount) * financing.price)}</p>
+                                                    </span>
+                                                </div>
+                                            )}
                                         </DialogDescription>
                                     </DialogHeader>
                                     <DialogFooter>
                                         <DialogClose asChild>
                                             <Button variant="outline">Cancelar</Button>
                                         </DialogClose>
-                                        <Button onClick={handleInvest} disabled={amount === "" || amount === "0"}>Invertir</Button>
+                                        <Button onClick={handleInvest} disabled={amount === "" || amount === "0" || isInvesting}>{isInvesting ? "Procesando..." : "Invertir"}</Button>
                                     </DialogFooter>
                                 </DialogContent>
                             </Dialog>

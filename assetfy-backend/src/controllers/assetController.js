@@ -87,7 +87,7 @@ export const registerAsset = async (req, res) => {
                 profitability: assetData.profitability,
                 name: assetData.name,
                 symbol: assetData.symbol,
-                address: newTokenAddress,
+                address: newTokenAddress.toLowerCase(),
                 company_id: companyID,
             }])
             .select();

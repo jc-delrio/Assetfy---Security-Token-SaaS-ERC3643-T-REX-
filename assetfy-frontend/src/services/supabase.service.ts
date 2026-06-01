@@ -161,6 +161,26 @@ export const getFinancings = async (projectIds: string[]): Promise<Financing[]> 
     return data as Financing[];
 };
 
+export const getInvestmentsByInvestorId = async (investorId: string): Promise<Investment[]> => {
+    const { data, error } = await supabase
+        .from("investments")
+        .select("*")
+        .eq("investor_id", investorId)
+
+    if (error) throw new Error(error.message);
+    return data as Investment[];
+};
+
+export const getInvestmentsByFinancingId = async (financingId: string[]): Promise<Investment[]> => {
+    const { data, error } = await supabase
+        .from("investments")
+        .select("*")
+        .in("financing_id", financingId)
+
+    if (error) throw new Error(error.message);
+    return data as Investment[];
+};
+
 export const updatePortal = async (portalData: Portal, logoFile?: File | null) => {
     const user = await getUser();
 

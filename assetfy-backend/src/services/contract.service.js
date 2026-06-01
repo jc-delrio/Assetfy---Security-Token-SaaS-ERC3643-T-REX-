@@ -217,7 +217,7 @@ export async function verifyInvestorIdentity(tokenAddress, investorAddress, comp
     let { data: investor } = await supabase
         .from('investors')
         .select('id, identity_address')
-        .eq('address', investorAddress)
+        .ilike('address', investorAddress)
         .single();
 
     let identityAddress = investor?.identity_address;
