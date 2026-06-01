@@ -1,5 +1,5 @@
 import { createContext, useState, useEffect, useCallback } from "react";
-import { getFinancings, supabase } from "@/services/supabase.service";
+import { getFinancings } from "@/services/supabase.service";
 import { useProjects } from "@/hooks/useProjects";
 import type { Financing } from "@/types/financing";
 
