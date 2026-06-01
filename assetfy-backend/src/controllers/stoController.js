@@ -34,7 +34,7 @@ export const startFinancing = async (req, res) => {
 
         // Obtener asset_id
         const { data: asset, error: assetError } = await supabase
-            .from('assets').select('id').eq('address', tokenAddress).single();
+            .from('assets').select('id').ilike('address', tokenAddress).single();
         if (assetError) throw assetError;
 
         console.log(`  [2/3] 💾  Guardando financiación en base de datos...`);
@@ -85,7 +85,7 @@ export const pauseFinancing = async (req, res) => {
 
         console.log(`  [2/2] 🔄  Actualizando estado → "paused"...`);
         const { error: projectError } = await supabase
-            .from('assets').update({ status: "paused" }).eq('address', tokenAddress);
+            .from('assets').update({ status: "paused" }).ilike('address', tokenAddress);
         if (projectError) throw projectError;
         console.log(`         ✅  Estado actualizado\n`);
 
@@ -110,7 +110,7 @@ export const unpauseFinancing = async (req, res) => {
 
         console.log(`  [2/2] 🔄  Actualizando estado → "financing"...`);
         const { error: projectError } = await supabase
-            .from('assets').update({ status: "financing" }).eq('address', tokenAddress);
+            .from('assets').update({ status: "financing" }).ilike('address', tokenAddress);
         if (projectError) throw projectError;
         console.log(`         ✅  Estado actualizado\n`);
 
@@ -130,11 +130,23 @@ export const completeFinancing = async (req, res) => {
         const { stoContract, companyWalletAddress } = await getCompanyStoContract(companyId);
 
         // 1. Obtener la financiación para saber el ID
-        const { data: financing } = await supabase
+        const { data: assetData, error: assetError } = await supabase
+            .from('assets')
+            .select('id')
+            .ilike('address', tokenAddress)
+            .single();
+        if (assetError) throw assetError;
+
+        const { data: financings, error: fetchFinancingError } = await supabase
             .from('financings')
             .select('id')
-            .eq('asset_id', (await supabase.from('assets').select('id').eq('address', tokenAddress).single()).data.id)
-            .single();
+            .eq('asset_id', assetData.id)
+            .order('created_at', { ascending: false })
+            .limit(1);
+
+        if (fetchFinancingError) throw fetchFinancingError;
+        if (!financings || financings.length === 0) throw new Error("No financing found for this asset");
+        const financing = financings[0];
 
         console.log(`  [1/3] 🛡️  Verificando identidad de la empresa...`);
 
@@ -166,7 +178,7 @@ export const completeFinancing = async (req, res) => {
         console.log(`         ✅  Supply actualizado\n`);
 
         const { error: projectError } = await supabase
-            .from('assets').update({ status: "completed" }).eq('address', tokenAddress);
+            .from('assets').update({ status: "completed" }).ilike('address', tokenAddress);
         if (projectError) throw projectError;
         console.log(`         ✅  Estado actualizado\n`);
 
@@ -192,7 +204,7 @@ export const cancelFinancing = async (req, res) => {
 
         console.log(`  [2/2] 🔄  Actualizando estado → "cancelled"...`);
         const { error: projectError } = await supabase
-            .from('assets').update({ status: "cancelled" }).eq('address', tokenAddress);
+            .from('assets').update({ status: "cancelled" }).ilike('address', tokenAddress);
         if (projectError) throw projectError;
         console.log(`         ✅  Estado actualizado\n`);
 
@@ -217,7 +229,7 @@ export const endFinancing = async (req, res) => {
 
         console.log(`  [2/2] 🔄  Actualizando estado → "ended"...`);
         const { error: projectError } = await supabase
-            .from('assets').update({ status: "ended" }).eq('address', tokenAddress);
+            .from('assets').update({ status: "ended" }).ilike('address', tokenAddress);
         if (projectError) throw projectError;
         console.log(`         ✅  Estado actualizado\n`);
 
@@ -255,16 +267,19 @@ export const invest = async (req, res) => {
 
         // Obtener asset_id
         const { data: asset, error: assetError } = await supabase
-            .from('assets').select('id').eq('address', tokenAddress).single();
+            .from('assets').select('id').ilike('address', tokenAddress).single();
         if (assetError) throw assetError;
 
-        // Obtener financiación actual
-        const { data: financing, error: fetchFinancingError } = await supabase
+        // Obtener financiación actual (la más reciente/activa)
+        const { data: financings, error: fetchFinancingError } = await supabase
             .from('financings')
             .select('id, available_supply, funds')
             .eq('asset_id', asset.id)
-            .single();
+            .order('created_at', { ascending: false })
+            .limit(1);
         if (fetchFinancingError) throw fetchFinancingError;
+        if (!financings || financings.length === 0) throw new Error("No financing found for this asset");
+        const financing = financings[0];
 
         console.log(`  [4/4] 💾  Actualizando base de datos...`);
         const { error: financingError } = await supabase
