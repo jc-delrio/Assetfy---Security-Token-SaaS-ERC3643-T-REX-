@@ -50,7 +50,7 @@ export default function ProjectList({ projects, loading }: ProjectListProps) {
         <div className="flex flex-col gap-4">
             <PageNavTools
                 title="Proyectos"
-                description="Visualiza el listado de proyectos y accede a su información"
+                description={`Visualiza el listado de proyectos disponibles en ${company?.name}`}
             >
                 <Select value={statusFilter} onValueChange={setStatusFilter}>
                     <SelectTrigger className="w-full">
