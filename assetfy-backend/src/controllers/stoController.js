@@ -48,7 +48,8 @@ export const startFinancing = async (req, res) => {
                 price: price,
                 funds: 0,
                 min_invest: minInvestment,
-                max_invest: maxInvestment
+                max_invest: maxInvestment,
+                status: "financing"
             }])
             .select();
         if (financingError) throw financingError;
@@ -172,7 +173,7 @@ export const completeFinancing = async (req, res) => {
         console.log(`  [3/3] 💾  Actualizando base de datos...`);
         const { error: financingError } = await supabase
             .from('financings')
-            .update({ available_supply: 0 })
+            .update({ available_supply: 0, status: 'completed' })
             .eq('id', financing.id);
         if (financingError) throw financingError;
         console.log(`         ✅  Supply actualizado\n`);

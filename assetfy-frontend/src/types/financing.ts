@@ -9,5 +9,6 @@ export type Financing = {
     min_invest: number;
     max_invest: number;
     allow_rejects: boolean;
+    status: string;
     created_at: string;
 };

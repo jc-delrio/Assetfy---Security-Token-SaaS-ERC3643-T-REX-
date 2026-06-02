@@ -33,7 +33,11 @@ export default function DetailsPage() {
     );
 
     const totalAmount = projectFinancings.reduce((sum, f) => sum + f.amount, 0);
-    const totalInvested = investments.reduce((sum, inv) => sum + inv.amount * inv.price, 0);
+    const realFunds = projectFinancings.reduce((acc, f) => acc + f.funds, 0);
+    const totalFunds = projectFinancings.reduce((acc, f) => {
+        if (f.status === "completed") return acc + f.amount;
+        return acc + f.funds;
+    }, 0);
 
     useEffect(() => {
         if (!id) return;
@@ -168,7 +172,7 @@ export default function DetailsPage() {
                                     <CardDescription>
                                         <div className="flex items-center justify-between">
                                             <p>Recaudado:</p>
-                                            <p className="font-medium text-neutral-900">{formatCurrency(totalInvested).replace("€", "").trim()}<span className="font-normal text-neutral-500">/{formatCurrency(totalAmount)}</span></p>
+                                            <p className="font-medium text-neutral-900">{formatCurrency(totalFunds).replace("€", "").trim()}<span className="font-normal text-neutral-500">/{formatCurrency(totalAmount)}</span></p>
                                         </div>
                                     </CardDescription>
                                 </CardHeader>
@@ -185,21 +189,36 @@ export default function DetailsPage() {
                                             {[...projectFinancings].reverse().map((fin) => {
                                                 const index = financingIndexMap.get(fin.id) ?? 0;
                                                 const progress = fin.amount > 0 ? Math.min((fin.funds / fin.amount) * 100, 100) : 0;
+                                                const funds = totalFunds - realFunds;
+                                                const autoProgress = funds > 0 ? Math.min((totalFunds - realFunds) / fin.amount * 100, 100) : 0;
                                                 const d = new Date(fin.created_at);
                                                 const dateStr = `${d.getDate()} ${d.toLocaleDateString("es-ES", { month: "long" })} ${d.getFullYear()}`;
                                                 return (
                                                     <div key={fin.id} className="flex flex-col gap-2">
                                                         <div className="flex md:flex-row flex-col md:gap-0 gap-2 md:items-center items-start justify-between">
                                                             <p className="text-neutral-500">#{index} · {dateStr}</p>
-                                                            <p className="font-medium">{formatCurrency(fin.funds).replace("€", "").trim()}<span className="font-normal text-neutral-500">/{formatCurrency(fin.amount)}</span></p>
+                                                            <p className="font-medium">{formatCurrency(totalFunds).replace("€", "").trim()}<span className="font-normal text-neutral-500">/{formatCurrency(fin.amount)}</span></p>
                                                         </div>
-                                                        <div className="relative w-full h-2 bg-neutral-100 rounded-full">
-                                                            <div className="absolute h-2 bg-emerald-600 rounded-full" style={{ width: `${progress}%` }}></div>
+                                                        <div className="relative w-full h-2 bg-neutral-100 rounded-full overflow-hidden">
+                                                            <div
+                                                                className="absolute top-0 left-0 h-2 bg-emerald-600"
+                                                                style={{ width: `${progress}%` }}
+                                                            />
+                                                            {autoProgress > 0 && (
+                                                                <div
+                                                                    className="absolute top-0 left-0 h-2 bg-orange-600"
+                                                                    style={{
+                                                                        width: `${autoProgress}%`,
+                                                                        left: `${progress}%`,
+                                                                        opacity: 0.7
+                                                                    }}
+                                                                />
+                                                            )}
                                                         </div>
                                                         <div className="flex gap-4 text-xs text-neutral-500">
                                                             <p>Precio: <span className="font-medium text-neutral-700">{formatCurrency(fin.price)}</span></p>
-                                                            <p>Mín: <span className="font-medium text-neutral-700">{formatCurrency(fin.min_invest)}</span></p>
-                                                            <p>Máx: <span className="font-medium text-neutral-700">{formatCurrency(fin.max_invest)}</span></p>
+                                                            <p>Mín: <span className="font-medium text-neutral-700">{formatCurrency(fin.min_invest * fin.price)}</span></p>
+                                                            <p>Máx: <span className="font-medium text-neutral-700">{formatCurrency(fin.max_invest * fin.price)}</span></p>
                                                         </div>
                                                     </div>
                                                 );

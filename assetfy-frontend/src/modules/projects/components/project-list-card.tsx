@@ -19,7 +19,11 @@ const ProjectListCard: React.FC<{ project: Project }> = ({ project }) => {
     const { role, company, investor } = useUser();
     const { financings } = useFinancings();
     const totalAmount = financings.filter((f) => f.asset_id === project.id).reduce((acc, f) => acc + f.amount, 0);
-    const totalFunds = financings.filter((f) => f.asset_id === project.id).reduce((acc, f) => acc + f.funds, 0);
+    const realFunds = financings.filter((f) => f.asset_id === project.id).reduce((acc, f) => acc + f.funds, 0);
+    const totalFunds = financings.filter((f) => f.asset_id === project.id).reduce((acc, f) => {
+        if (f.status === "completed") return acc + f.amount;
+        return acc + f.funds;
+    }, 0);
     const financing = financings.filter((f) => f.asset_id === project.id).pop();
     const IconType = projectTypeMap[project.type].icon;
 
@@ -43,7 +47,11 @@ const ProjectListCard: React.FC<{ project: Project }> = ({ project }) => {
                             {formatCurrency(totalFunds) || 0}
                             <span className="font-light text-neutral-500">/
                                 {formatCurrency(totalAmount || 0)}
-                            </span></CardTitle>
+                            </span>
+                            {totalFunds - realFunds > 0 && <span className="font-light text-neutral-500 hidden md:block text-orange-600 opacity-80">
+                                {formatCurrency(totalFunds - realFunds)} autofinanciados
+                            </span>}
+                        </CardTitle>
                     </div>
                 )}
 
