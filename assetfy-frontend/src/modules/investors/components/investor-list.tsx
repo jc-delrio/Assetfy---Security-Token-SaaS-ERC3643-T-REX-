@@ -9,6 +9,7 @@ import {
 import InvestorListCard from "./investor-list-card";
 import { Loader2, Users2 } from "lucide-react"
 import type { Investor } from "../../../types/investor";
+import type { InvestorStats } from "@/services/contracts.service";
 import { useState } from "react";
 import PageNavTools from "@/components/navigation/page-nav-tools";
 import { useUser } from "@/hooks/useUser";
@@ -16,10 +17,11 @@ import { Input } from "@/components/ui/input";
 
 type InvestorlistProps = {
     investors: Investor[];
+    investorStats: InvestorStats;
     loading: boolean;
 };
 
-export default function InvestorList({ investors, loading }: InvestorlistProps) {
+export default function InvestorList({ investors, investorStats, loading }: InvestorlistProps) {
     const { company } = useUser();
 
     const [statusFilter, setStatusFilter] = useState("all");
@@ -46,8 +48,8 @@ export default function InvestorList({ investors, loading }: InvestorlistProps) 
     return (
         <div className="flex flex-col gap-4">
             <PageNavTools
-                title="Proyectos"
-                description="Visualiza el listado de proyectos y accede a su información"
+                title="Inversores"
+                description="Visualiza el listado de inversores y accede a su información"
             >
                 <Input
                     placeholder="Buscar inversor..."
@@ -89,6 +91,8 @@ export default function InvestorList({ investors, loading }: InvestorlistProps) 
                     <InvestorListCard
                         key={investor.id}
                         {...investor}
+                        totalInvested={investorStats[investor.id]?.totalInvested ?? 0}
+                        investmentCount={investorStats[investor.id]?.investmentCount ?? 0}
                     />
                 ))
             )}

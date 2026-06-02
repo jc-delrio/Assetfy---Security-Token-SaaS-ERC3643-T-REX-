@@ -33,6 +33,116 @@ export const updateInvestorAccount = async (req, res) => {
     }
 };
 
+export const getInvestorStats = async (req, res) => {
+    try {
+        const { companyId } = req.query;
+
+        if (!companyId) {
+            return res.status(400).json({ error: "companyId es obligatorio" });
+        }
+
+        // 1. Obtener inversores de la empresa
+        const { data: investors, error: investorsError } = await supabase
+            .from('investors')
+            .select('id')
+            .eq('company_id', companyId);
+
+        if (investorsError) throw new Error(investorsError.message);
+        if (!investors || investors.length === 0) {
+            return res.json({ success: true, stats: {} });
+        }
+
+        const investorIds = investors.map(i => i.id);
+
+        // 2. Obtener todas las inversiones de esos inversores
+        const { data: investments, error: investmentsError } = await supabase
+            .from('investments')
+            .select('investor_id, financing_id, amount, price')
+            .in('investor_id', investorIds);
+
+        if (investmentsError) throw new Error(investmentsError.message);
+
+        // 3. Agrupar por inversor
+        const stats = {};
+        const financingIdSets = {};
+        let totalTokensMinted = 0;
+        for (const inv of (investments ?? [])) {
+            if (!stats[inv.investor_id]) {
+                stats[inv.investor_id] = { totalInvested: 0, investmentCount: 0 };
+                financingIdSets[inv.investor_id] = new Set();
+            }
+            stats[inv.investor_id].totalInvested += inv.amount * inv.price;
+            financingIdSets[inv.investor_id].add(inv.financing_id);
+            totalTokensMinted += inv.amount;
+        }
+        for (const id of Object.keys(stats)) {
+            stats[id].investmentCount = financingIdSets[id].size;
+        }
+
+        res.json({ success: true, stats, totalTokensMinted });
+    } catch (error) {
+        console.error("Error al obtener stats de inversores:", error);
+        res.status(500).json({ error: error.message });
+    }
+};
+
+export const getInvestorInvestments = async (req, res) => {
+    try {
+        const { investorId } = req.query;
+
+        if (!investorId) {
+            return res.status(400).json({ error: "investorId es obligatorio" });
+        }
+
+        // 1. Obtener inversiones del inversor
+        const { data: investments, error: investmentsError } = await supabase
+            .from('investments')
+            .select('id, financing_id, amount, price, created_at')
+            .eq('investor_id', investorId)
+            .order('created_at', { ascending: false });
+
+        if (investmentsError) throw new Error(investmentsError.message);
+        if (!investments || investments.length === 0) {
+            return res.json({ success: true, investments: [] });
+        }
+
+        // 2. Obtener datos de los financings
+        const financingIds = [...new Set(investments.map(inv => inv.financing_id))];
+        const { data: financings, error: financingsError } = await supabase
+            .from('financings')
+            .select('id, asset_id, price')
+            .in('id', financingIds);
+
+        if (financingsError) throw new Error(financingsError.message);
+
+        // 3. Obtener datos de los assets
+        const assetIds = [...new Set((financings ?? []).map(f => f.asset_id))];
+        const { data: assets, error: assetsError } = await supabase
+            .from('assets')
+            .select('id, name, symbol')
+            .in('id', assetIds);
+
+        if (assetsError) throw new Error(assetsError.message);
+
+        const financingMap = new Map((financings ?? []).map(f => [f.id, f]));
+        const assetMap = new Map((assets ?? []).map(a => [a.id, a]));
+
+        const result = investments.map(inv => {
+            const financing = financingMap.get(inv.financing_id);
+            const asset = financing ? assetMap.get(financing.asset_id) : null;
+            return {
+                ...inv,
+                asset: asset ? { name: asset.name, symbol: asset.symbol } : { name: 'Desconocido', symbol: '?' },
+            };
+        });
+
+        res.json({ success: true, investments: result });
+    } catch (error) {
+        console.error("Error al obtener inversiones del inversor:", error);
+        res.status(500).json({ error: error.message });
+    }
+};
+
 export const registerInvestor = async (req, res) => {
     try {
         const { investorData } = req.body;
