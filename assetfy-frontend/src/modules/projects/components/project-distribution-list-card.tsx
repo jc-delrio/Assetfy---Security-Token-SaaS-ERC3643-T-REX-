@@ -4,18 +4,15 @@ import {
     CardHeader,
     CardTitle,
 } from "@/components/ui/card";
-import { Mail } from "lucide-react";
 
 type ProjectDistributionListCardProps = {
     name: string;
-    email: string;
     amount: string;
     tokens: string;
 };
 
 const ProjectDistributionListCard: React.FC<ProjectDistributionListCardProps> = ({
     name = '',
-    email = '',
     amount = '',
     tokens = '',
 }) => {
@@ -29,10 +26,6 @@ const ProjectDistributionListCard: React.FC<ProjectDistributionListCardProps> = 
 
                     <div className="flex flex-col gap-1 truncate">
                         <CardTitle className="truncate">{name}</CardTitle>
-                        <CardDescription className="flex items-center gap-1 truncate">
-                            <Mail size={16}/>
-                            {email}
-                        </CardDescription>
                     </div>
                 </div>
 
