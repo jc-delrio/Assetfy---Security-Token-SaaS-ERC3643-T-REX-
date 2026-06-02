@@ -33,7 +33,6 @@ export default function DetailsPage() {
     );
 
     const totalAmount = projectFinancings.reduce((sum, f) => sum + f.amount, 0);
-    const realFunds = projectFinancings.reduce((acc, f) => acc + f.funds, 0);
     const totalFunds = projectFinancings.reduce((acc, f) => {
         if (f.status === "completed") return acc + f.amount;
         return acc + f.funds;
@@ -189,15 +188,15 @@ export default function DetailsPage() {
                                             {[...projectFinancings].reverse().map((fin) => {
                                                 const index = financingIndexMap.get(fin.id) ?? 0;
                                                 const progress = fin.amount > 0 ? Math.min((fin.funds / fin.amount) * 100, 100) : 0;
-                                                const funds = totalFunds - realFunds;
-                                                const autoProgress = funds > 0 ? Math.min((totalFunds - realFunds) / fin.amount * 100, 100) : 0;
+                                                const autoFunds = fin.status === "completed" ? fin.amount - fin.funds : 0;
+                                                const autoProgress = autoFunds > 0 ? Math.min(autoFunds / fin.amount * 100, 100) : 0;
                                                 const d = new Date(fin.created_at);
                                                 const dateStr = `${d.getDate()} ${d.toLocaleDateString("es-ES", { month: "long" })} ${d.getFullYear()}`;
                                                 return (
                                                     <div key={fin.id} className="flex flex-col gap-2">
                                                         <div className="flex md:flex-row flex-col md:gap-0 gap-2 md:items-center items-start justify-between">
                                                             <p className="text-neutral-500">#{index} · {dateStr}</p>
-                                                            <p className="font-medium">{formatCurrency(totalFunds).replace("€", "").trim()}<span className="font-normal text-neutral-500">/{formatCurrency(fin.amount)}</span></p>
+                                                            <p className="font-medium">{formatCurrency(fin.funds).replace("€", "").trim()}<span className="font-normal text-neutral-500">/{formatCurrency(fin.amount)}</span></p>
                                                         </div>
                                                         <div className="relative w-full h-2 bg-neutral-100 rounded-full overflow-hidden">
                                                             <div
