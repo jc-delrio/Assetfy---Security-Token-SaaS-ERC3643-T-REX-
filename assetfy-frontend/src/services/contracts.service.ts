@@ -273,3 +273,48 @@ export const registerInvestor = async (investorData: any) => {
         alert("Error al registrar al inversor en el backend");
     }
 }
+
+// *** Investor Investments ***
+export type InvestorInvestment = {
+    id: string;
+    financing_id: string;
+    amount: number;
+    price: number;
+    created_at: string;
+    asset: {
+        name: string;
+        symbol: string;
+    };
+};
+
+export const getInvestorInvestments = async (investorId: string): Promise<InvestorInvestment[]> => {
+    const response = await fetch(`${API_URL}/api/investor/investments?investorId=${investorId}`);
+
+    if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Error al obtener inversiones del inversor");
+    }
+
+    const data = await response.json();
+    return data.investments as InvestorInvestment[];
+}
+
+// *** Investor Stats ***
+export type InvestorStats = Record<string, { totalInvested: number; investmentCount: number }>;
+
+export type InvestorStatsResponse = {
+    stats: InvestorStats;
+    totalTokensMinted: number;
+};
+
+export const getInvestorStats = async (companyId: string): Promise<InvestorStatsResponse> => {
+    const response = await fetch(`${API_URL}/api/investor/stats?companyId=${companyId}`);
+
+    if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Error al obtener stats de inversores");
+    }
+
+    const data = await response.json();
+    return { stats: data.stats as InvestorStats, totalTokensMinted: data.totalTokensMinted as number };
+}

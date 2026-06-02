@@ -4,11 +4,15 @@ import StatCard from "@/components/ui/stat-card";
 import { useEffect, useState } from "react";
 import type { Investor } from "../../../types/investor";
 import { getInvestors } from "@/services/supabase.service";
+import { getInvestorStats, type InvestorStats } from "@/services/contracts.service";
+import { useUser } from "@/hooks/useUser";
 import { formatCurrency, formatNumber } from "@/utils/format-number";
 
 export default function IndexPage() {
-
+    const { company } = useUser();
     const [investors, setInvestors] = useState<Investor[]>([]);
+    const [investorStats, setInvestorStats] = useState<InvestorStats>({});
+    const [totalTokensMinted, setTotalTokensMinted] = useState(0);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -17,6 +21,16 @@ export default function IndexPage() {
             .catch(console.error)
             .finally(() => setLoading(false));
     }, []);
+
+    useEffect(() => {
+        if (!company?.id) return;
+        getInvestorStats(company.id)
+            .then(({ stats, totalTokensMinted }) => {
+                setInvestorStats(stats);
+                setTotalTokensMinted(totalTokensMinted);
+            })
+            .catch(console.error);
+    }, [company?.id]);
 
     return (
         <DashboardLayout>
@@ -35,7 +49,7 @@ export default function IndexPage() {
                     />
                     <StatCard
                         title="Tokens mintados"
-                        value={formatNumber(0)}
+                        value={formatNumber(totalTokensMinted)}
                     />
                     <StatCard
                         title="Beneficios entregados"
@@ -44,7 +58,7 @@ export default function IndexPage() {
                 </div>
 
                 {/* Investors List */}
-                <InvestorList investors={investors} loading={loading} />
+                <InvestorList investors={investors} investorStats={investorStats} loading={loading} />
             </div>
         </DashboardLayout>
     )
