@@ -22,7 +22,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { supabase } from "@/services/supabase.service";
-import { registerAsset } from "@/services/contracts.service";
+import { registerAsset } from "@/services/contracts-sto.service";
 import { useUser } from "@/hooks/useUser";
 import { useProjects } from "@/hooks/useProjects";
 

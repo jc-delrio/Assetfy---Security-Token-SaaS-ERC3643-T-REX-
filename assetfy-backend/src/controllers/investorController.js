@@ -1,7 +1,7 @@
 import { encryptPrivateKey } from '../utils/crypto.js';
 import { supabase } from '../config/supabase.config.js';
 import { generateNewKey, getEthersSigner } from '../services/account.service.js';
-import { deployAndSetupIdentity } from '../services/contract.service.js';
+import { deployAndSetupIdentity } from '../services/contract-sto.service.js';
 
 export const updateInvestorAccount = async (req, res) => {
     try {

@@ -6,7 +6,7 @@ import { Eye, Coins, X, EllipsisVertical } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { useState, useEffect } from "react";
-import { invest } from "@/services/contracts.service";
+import { invest } from "@/services/contracts-sto.service";
 import type { Project } from "@/types/project";
 import type { Financing } from "@/types/financing";
 import { useFinancings } from "@/hooks/useFinancings";

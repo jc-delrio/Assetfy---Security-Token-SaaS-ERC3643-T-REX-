@@ -150,10 +150,10 @@ export async function getPlatformIdentity() {
     const identityContract = await identityFactory.deploy(platformWallet.address, false);
     await identityContract.waitForDeployment();
     const address = await identityContract.getAddress();
-    
+
     console.log(`  [Platform] ✅ Identidad desplegada en: ${address}`);
     console.log(`  [Platform] ⚠️  POR FAVOR, AÑADE ESTO A TU .ENV: PLATFORM_IDENTITY_ADDRESS=${address}`);
-    
+
     // Inyectamos dinámicamente para esta sesión
     process.env.PLATFORM_IDENTITY_ADDRESS = address;
     return address;
@@ -162,7 +162,7 @@ export async function getPlatformIdentity() {
 export async function deployAndSetupIdentity(investorAddress) {
     const platformIdentity = await getPlatformIdentity();
     console.log(`  [Identity] 🏗️  Desplegando contrato ONCHAINID para ${investorAddress}...`);
-    
+
     const platformWallet = new ethers.Wallet(process.env.PLATFORM_PK, provider);
     const formattedBytecode = identityBytecode.startsWith('0x') ? identityBytecode : `0x${identityBytecode}`;
     const identityFactory = new ethers.ContractFactory(identityAbi, formattedBytecode, platformWallet);
@@ -191,7 +191,7 @@ export async function deployAndSetupIdentity(investorAddress) {
         // 3. Añadir al INVERSOR como MANAGEMENT KEY
         console.log(`  [Identity] 🔑 Calculando investorKey para ${investorAddress}...`);
         const investorKey = ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(["address"], [investorAddress]));
-        
+
         console.log(`  [Identity] 🚀 Enviando tx addKey...`);
         const txKey = await identityContract.addKey(investorKey, 1, 1, { gasLimit: 300000 });
         await txKey.wait();
@@ -226,7 +226,7 @@ export async function verifyInvestorIdentity(tokenAddress, investorAddress, comp
     if (!identityAddress) {
         console.log(`  [Identity] ℹ️ Inversor sin identidad en DB. Desplegando ahora...`);
         identityAddress = await deployAndSetupIdentity(investorAddress);
-        
+
         // Actualizar DB
         await supabase.from('investors').update({ identity_address: identityAddress }).eq('id', investor.id);
     }
@@ -244,7 +244,7 @@ export async function verifyInvestorIdentity(tokenAddress, investorAddress, comp
 
     if (registeredIdentity === ethers.ZeroAddress || registeredIdentity === investorAddress) {
         console.log(`  [Identity] 📝 Registrando identidad ${identityAddress} en el T-REX del token...`);
-        
+
         if (registeredIdentity === investorAddress) {
             console.log(`  [Identity] 🔄 Actualizando registro de EOA a Contrato...`);
             await (await irContract.updateIdentity(investorAddress, identityAddress)).wait();

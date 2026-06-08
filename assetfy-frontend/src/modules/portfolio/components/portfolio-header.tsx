@@ -15,13 +15,12 @@ export default function PortfolioHeader({ projects, investments, financings }: P
     let totalWeightedProfitability = 0;
 
     projects.forEach((p) => {
-        const financing = financings.find((f) => f.asset_id === p.id);
-        if (financing) {
-            const projectInvestments = investments.filter((i) => i.financing_id === financing.id);
-            const projectInvested = projectInvestments.reduce((acc, i) => acc + i.amount * i.price, 0);
-            totalInvestedForProfitability += projectInvested;
-            totalWeightedProfitability += projectInvested * p.profitability;
-        }
+        const projectFinancings = financings.filter((f) => f.asset_id === p.id);
+        const financingIds = projectFinancings.map((f) => f.id);
+        const projectInvestments = investments.filter((i) => financingIds.includes(i.financing_id));
+        const projectInvested = projectInvestments.reduce((acc, i) => acc + i.amount * i.price, 0);
+        totalInvestedForProfitability += projectInvested;
+        totalWeightedProfitability += projectInvested * p.profitability;
     });
 
     const avgProfitability = totalInvestedForProfitability > 0

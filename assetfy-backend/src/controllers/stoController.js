@@ -1,7 +1,7 @@
 import { ethers } from "ethers";
-import { getCompanyStoContract, getInvestorContracts, ensureAllowance, verifyInvestorIdentity, tokenAbi, identityRegistryAbi } from '../services/contract.service.js';
+import { getCompanyStoContract, getInvestorContracts, ensureAllowance, verifyInvestorIdentity, tokenAbi, identityRegistryAbi } from '../services/contract-sto.service.js';
 import { supabase } from '../config/supabase.config.js';
-import { decodeContractError } from '../utils/customSTOErrors.js';
+import { decodeContractSTOError } from '../utils/customSTOErrors.js';
 
 export const startFinancing = async (req, res) => {
     try {
@@ -67,7 +67,7 @@ export const startFinancing = async (req, res) => {
 
         res.json({ success: true, txHash: receipt.hash, action: "Financiación Iniciada" });
     } catch (error) {
-        res.status(500).json({ success: false, error: decodeContractError(error) });
+        res.status(500).json({ success: false, error: decodeContractSTOError(error) });
     }
 };
 
@@ -92,7 +92,7 @@ export const pauseFinancing = async (req, res) => {
 
         res.json({ success: true, txHash: receipt.hash, action: "Financiación Pausada" });
     } catch (error) {
-        res.status(500).json({ success: false, error: decodeContractError(error) });
+        res.status(500).json({ success: false, error: decodeContractSTOError(error) });
     }
 };
 
@@ -117,7 +117,7 @@ export const unpauseFinancing = async (req, res) => {
 
         res.json({ success: true, txHash: receipt.hash, action: "Financiación Reanudada" });
     } catch (error) {
-        res.status(500).json({ success: false, error: decodeContractError(error) });
+        res.status(500).json({ success: false, error: decodeContractSTOError(error) });
     }
 };
 
@@ -186,7 +186,7 @@ export const completeFinancing = async (req, res) => {
         res.json({ success: true, txHash: receipt.hash, action: "Financiación Completada" });
     } catch (error) {
         console.error("Error en completeFinancing:", error);
-        res.status(500).json({ success: false, error: decodeContractError(error) });
+        res.status(500).json({ success: false, error: decodeContractSTOError(error) });
     }
 };
 
@@ -211,7 +211,7 @@ export const cancelFinancing = async (req, res) => {
 
         res.json({ success: true, txHash: receipt.hash, action: "Financiación Cancelada" });
     } catch (error) {
-        res.status(500).json({ success: false, error: decodeContractError(error) });
+        res.status(500).json({ success: false, error: decodeContractSTOError(error) });
     }
 };
 
@@ -236,7 +236,7 @@ export const endFinancing = async (req, res) => {
 
         res.json({ success: true, txHash: receipt.hash, action: "Financiación Finalizada" });
     } catch (error) {
-        res.status(500).json({ success: false, error: decodeContractError(error) });
+        res.status(500).json({ success: false, error: decodeContractSTOError(error) });
     }
 };
 
@@ -317,7 +317,7 @@ export const invest = async (req, res) => {
 
         res.json({ success: true, txHash: receipt.hash, action: "Inversión realizada" });
     } catch (error) {
-        res.status(500).json({ success: false, error: decodeContractError(error) });
+        res.status(500).json({ success: false, error: decodeContractSTOError(error) });
     }
 };
 
@@ -336,7 +336,7 @@ export const rejectInvestment = async (req, res) => {
 
         res.json({ success: true, txHash: receipt.hash, action: "Inversión rechazada" });
     } catch (error) {
-        res.status(500).json({ success: false, error: decodeContractError(error) });
+        res.status(500).json({ success: false, error: decodeContractSTOError(error) });
     }
 };
 

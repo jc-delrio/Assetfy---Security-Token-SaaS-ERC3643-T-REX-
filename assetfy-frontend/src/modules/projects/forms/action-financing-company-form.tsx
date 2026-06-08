@@ -24,7 +24,7 @@ import { Field, FieldGroup } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Link } from "react-router-dom";
-import { startFinancing, completeFinancing, cancelFinancing, endFinancing, pauseFinancing, unpauseFinancing } from "@/services/contracts.service";
+import { startFinancing, completeFinancing, cancelFinancing, endFinancing, pauseFinancing, unpauseFinancing } from "@/services/contracts-sto.service";
 import { toast } from "sonner";
 import type { Project } from "@/types/project";
 import type { Financing } from "@/types/financing";

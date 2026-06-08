@@ -5,4 +5,9 @@ export type Investment = {
     amount: number;
     price: number;
     created_at: string;
+    investor?: {
+        first_name: string;
+        last_name: string;
+        address: string;
+    };
 };

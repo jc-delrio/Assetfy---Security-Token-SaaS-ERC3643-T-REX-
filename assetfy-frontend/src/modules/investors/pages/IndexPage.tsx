@@ -4,7 +4,7 @@ import StatCard from "@/components/ui/stat-card";
 import { useEffect, useState } from "react";
 import type { Investor } from "../../../types/investor";
 import { getInvestors } from "@/services/supabase.service";
-import { getInvestorStats, type InvestorStats } from "@/services/contracts.service";
+import { getInvestorStats, type InvestorStats } from "@/services/contracts-sto.service";
 import { useUser } from "@/hooks/useUser";
 import { formatCurrency, formatNumber } from "@/utils/format-number";
 

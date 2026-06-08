@@ -20,6 +20,7 @@ import { useProjects } from "@/hooks/useProjects";
 import { useFinancings } from "@/hooks/useFinancings";
 import { getInvestmentsByAssetId } from "@/services/supabase.service";
 import type { Investment } from "@/types/investment";
+import { addDistribution } from "@/services/contract-distribution.service";
 
 export default function DistributionPage() {
     const { id } = useParams<{ id: string }>();
@@ -38,23 +39,48 @@ export default function DistributionPage() {
             .finally(() => setLoadingInvestments(false));
     }, [id]);
 
-    // Group investments by investor_id to find total tokens per investor
+    const handleAddDistribution = async () => {
+        if (!amount_distribution || !project) return;
+
+        const companyId = project.company_id;
+        if (!companyId) return;
+
+        const tokenAddress = project.address;
+
+        const validInvestors = investors.filter((inv) => inv.address && inv.address.length > 0);
+        const investorAddresses = validInvestors.map((inv) => inv.address);
+        const distributions = validInvestors.map((inv) => {
+            const distAmount = resumeFinancing.total_supply > 0
+                ? Math.floor(((inv.tokens / resumeFinancing.total_supply) * Number(amount_distribution)) * 100) / 100
+                : 0;
+            return (BigInt(Math.floor(distAmount * 100)) * BigInt(10 ** 16)).toString();
+        });
+
+        const result = await addDistribution(companyId, tokenAddress, investorAddresses, distributions);
+        console.log("Nuevo Reparto de Beneficios: ", companyId, tokenAddress, investorAddresses, distributions)
+        if (result.result) {
+            console.log("Distribution added successfully:", result.result);
+        }
+    }
+
     const groupedInvestorsMap = new Map<string, {
         id: string;
         first_name: string;
         last_name: string;
+        address: string;
         tokens: number;
     }>();
 
     investments.forEach((inv) => {
         const investorId = inv.investor_id;
-        const nameData = inv.investor || { first_name: "Desconocido", last_name: "" };
+        const nameData = inv.investor || { first_name: "Desconocido", last_name: "", address: "" };
 
         if (!groupedInvestorsMap.has(investorId)) {
             groupedInvestorsMap.set(investorId, {
                 id: investorId,
                 first_name: nameData.first_name,
                 last_name: nameData.last_name,
+                address: nameData.address || "",
                 tokens: 0
             });
         }
@@ -104,7 +130,7 @@ export default function DistributionPage() {
                         </div>
                     </div>
                     <div className="flex gap-2">
-                        <Button>
+                        <Button disabled={Number(amount_distribution) <= 0} onClick={() => handleAddDistribution()}>
                             Realizar reparto
                         </Button>
                     </div>

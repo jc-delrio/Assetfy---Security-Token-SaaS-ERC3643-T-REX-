@@ -22,7 +22,7 @@ const STO_ERRORS_ABI = [
 
 const iface = new ethers.Interface(STO_ERRORS_ABI);
 
-export const decodeContractError = (error) => {
+export const decodeContractSTOError = (error) => {
     try {
         // ethers v6 error data is usually in error.data or error.error.data
         const data = error.data || (error.error && error.error.data);

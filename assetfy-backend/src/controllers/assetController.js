@@ -1,6 +1,6 @@
 import { ethers } from 'ethers';
 import fs from 'fs';
-import { provider, getCompanyStoContract, getPlatformIdentity } from '../services/contract.service.js';
+import { provider, getCompanyStoContract, getPlatformIdentity } from '../services/contract-sto.service.js';
 import { supabase } from '../config/supabase.config.js';
 import dotenv from 'dotenv';
 dotenv.config();
@@ -183,18 +183,18 @@ export const getAssetInvestments = async (req, res) => {
         const investorIds = [...new Set(investmentsData.map(inv => inv.investor_id))];
         const { data: investorsData, error: investorsError } = await supabase
             .from('investors')
-            .select('id, first_name, last_name')
+            .select('id, first_name, last_name, address')
             .in('id', investorIds);
 
         if (investorsError) throw new Error(investorsError.message);
 
         const investorMap = new Map(
-            (investorsData ?? []).map(inv => [inv.id, { first_name: inv.first_name, last_name: inv.last_name }])
+            (investorsData ?? []).map(inv => [inv.id, { first_name: inv.first_name, last_name: inv.last_name, address: inv.address }])
         );
 
         const investments = investmentsData.map(inv => ({
             ...inv,
-            investor: investorMap.get(inv.investor_id) ?? { first_name: 'Desconocido', last_name: '' },
+            investor: investorMap.get(inv.investor_id) ?? { first_name: 'Desconocido', last_name: '', address: '' },
         }));
 
         res.json({ success: true, investments });
