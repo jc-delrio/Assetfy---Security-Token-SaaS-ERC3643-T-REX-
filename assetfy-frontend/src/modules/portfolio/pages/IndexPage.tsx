@@ -26,24 +26,16 @@ export default function IndexPage() {
         )
     );
 
-    const totalClaimable = distributions.reduce((sum, dist) => {
-        if (role === "investor" && investor?.address) {
-            const investorAddr = investor.address.toLowerCase();
-            const idx = (dist.investors || []).findIndex(
-                (addr) => addr.toLowerCase() === investorAddr
-            );
-            if (idx !== -1) {
-                return sum + (dist.distributions[idx] || 0);
-            }
-        }
-        return sum;
-    }, 0);
+    const totalClaimable = distributions
+        .filter((claim) => claim.status === "pending")
+        .reduce((sum, claim) => sum + claim.amount, 0);
 
     const handleWithdrawMultiple = async () => {
         if (!user?.id || distributions.length === 0) return;
         const tokens = distributions
-            .map((dist) => {
-                const proj = projects.find((p) => p.id === dist.asset_id);
+            .filter((claim) => claim.status === "pending")
+            .map((claim) => {
+                const proj = projects.find((p) => p.id === claim.distribution?.asset_id);
                 return proj?.address;
             })
             .filter((addr): addr is string => !!addr);
@@ -53,7 +45,7 @@ export default function IndexPage() {
         if (result.result) {
             await refreshDistributions();
         }
-    }
+    };
 
     return (
         <DashboardLayout>

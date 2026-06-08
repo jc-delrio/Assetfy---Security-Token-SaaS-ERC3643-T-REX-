@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import DashboardLayout from "@/components/layouts/dashboard-layout";
 import { Button } from "@/components/ui/button";
-import { Card, CardDescription, CardHeader } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { Field } from "@/components/ui/field";
@@ -18,9 +18,11 @@ import ProjectDistributionList from "../components/project-distribution-list";
 import StatCard from "@/components/ui/stat-card";
 import { useProjects } from "@/hooks/useProjects";
 import { useFinancings } from "@/hooks/useFinancings";
-import { getInvestmentsByAssetId } from "@/services/supabase.service";
+import { getInvestmentsByAssetId, getDistributionsByAsset } from "@/services/supabase.service";
 import type { Investment } from "@/types/investment";
 import { addDistribution } from "@/services/contract-distribution.service";
+import { formatCurrency } from "@/utils/format-number";
+import type { Distribution } from "@/types/distribution";
 
 export default function DistributionPage() {
     const { id } = useParams<{ id: string }>();
@@ -29,6 +31,17 @@ export default function DistributionPage() {
 
     const [investments, setInvestments] = useState<Investment[]>([]);
     const [loadingInvestments, setLoadingInvestments] = useState(true);
+    const [projectDistributions, setProjectDistributions] = useState<Distribution[]>([]);
+    const [loadingDistributions, setLoadingDistributions] = useState(true);
+
+    const fetchProjectDistributions = useCallback(() => {
+        if (!id) return;
+        setLoadingDistributions(true);
+        getDistributionsByAsset(id)
+            .then(setProjectDistributions)
+            .catch((error) => console.error("Error fetching distributions by asset:", error))
+            .finally(() => setLoadingDistributions(false));
+    }, [id]);
 
     useEffect(() => {
         if (!id) return;
@@ -38,6 +51,10 @@ export default function DistributionPage() {
             .catch((error) => console.error("Error fetching investments:", error))
             .finally(() => setLoadingInvestments(false));
     }, [id]);
+
+    useEffect(() => {
+        fetchProjectDistributions();
+    }, [fetchProjectDistributions]);
 
     const handleAddDistribution = async () => {
         if (!amount_distribution || !project) return;
@@ -53,13 +70,14 @@ export default function DistributionPage() {
             const distAmount = resumeFinancing.total_supply > 0
                 ? Math.floor(((inv.tokens / resumeFinancing.total_supply) * Number(amount_distribution)) * 100) / 100
                 : 0;
-            return (BigInt(Math.floor(distAmount * 100)) * BigInt(10 ** 16)).toString();
+            return distAmount.toString();
         });
 
         const result = await addDistribution(companyId, tokenAddress, investorAddresses, distributions);
         console.log("Nuevo Reparto de Beneficios: ", companyId, tokenAddress, investorAddresses, distributions)
         if (result.result) {
             console.log("Distribution added successfully:", result.result);
+            fetchProjectDistributions();
         }
     }
 
@@ -189,6 +207,29 @@ export default function DistributionPage() {
                         currency={currency}
                     />
                 )}
+
+                {/* Repartos Realizados */}
+                <div className="flex flex-col gap-4 mt-6">
+                    <CardTitle>Repartos Realizados</CardTitle>
+                    {loadingDistributions ? (
+                        <p className="text-neutral-500 text-sm">Cargando repartos...</p>
+                    ) : projectDistributions.length === 0 ? (
+                        <p className="text-neutral-500 text-sm">No se han realizado repartos de beneficios todavía.</p>
+                    ) : (
+                        <div className="flex flex-col gap-2">
+                            {projectDistributions.map((dist) => (
+                                <Card key={dist.id} className="p-3 grid grid-cols-6 items-center gap-4 border bg-neutral-50/50 dark:bg-neutral-900/20">
+                                    <span className="font-semibold col-span-1 text-neutral-800 dark:text-neutral-200">Reparto</span>
+                                    <span className="font-medium col-span-2">{formatCurrency(dist.total_amount) || 0}</span>
+                                    <CardDescription className="col-span-3 text-right">
+                                        {new Date(dist.created_at).toLocaleString()}
+                                    </CardDescription>
+                                </Card>
+                            ))}
+                        </div>
+                    )}
+                </div>
+
             </div>
         </DashboardLayout>
     )

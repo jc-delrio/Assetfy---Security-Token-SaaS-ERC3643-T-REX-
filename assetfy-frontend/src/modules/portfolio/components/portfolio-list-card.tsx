@@ -19,10 +19,13 @@ import { ActionFinancingInvestorForm } from "../../projects/forms/action-financi
 import type { Investment } from "@/types/investment";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useState } from "react";
+import { useDistributions } from "@/hooks/useDistributions";
+import { withdrawDistribution } from "@/services/contract-distribution.service";
 
 const PortfolioListCard: React.FC<{ project: Project, investments: Investment[] }> = ({ project, investments }) => {
     const { role, company, investor } = useUser();
     const { financings } = useFinancings();
+    const { distributions } = useDistributions();
     const [expanded, setExpanded] = useState(false);
     const toggleExpanded = () => {
         setExpanded(!expanded);
@@ -32,7 +35,44 @@ const PortfolioListCard: React.FC<{ project: Project, investments: Investment[] 
     const totalInvested = listInvestment.reduce((acc, i) => acc + (i.amount * i.price), 0);
     const financing = financings.filter((f) => f.asset_id === project.id).pop();
 
+    const totalDistributions = distributions
+        .filter((claim) => claim.status === 'pending' && claim.distribution?.asset_id === project.id && claim.distribution?.company_id === company!.id)
+        .reduce((acc, claim) => acc + claim.amount, 0);
+
+    const claimedClaims = distributions.filter((claim) =>
+        claim.status === 'withdrawn' &&
+        claim.distribution?.asset_id === project.id &&
+        claim.distribution?.company_id === company!.id
+    );
+
+    const actions = [
+        ...listInvestment.map((inv) => ({
+            id: inv.id,
+            actionType: "Inversión" as const,
+            amount: inv.amount * inv.price,
+            date: new Date(inv.created_at),
+            bgColor: "bg-blue-50/80 border-blue-100 text-blue-800 dark:bg-blue-950/20 dark:border-blue-900/30 dark:text-blue-300"
+        })),
+        ...claimedClaims.map((claim) => ({
+            id: claim.id,
+            actionType: "Beneficio" as const,
+            amount: claim.amount,
+            date: claim.withdrawn_at ? new Date(claim.withdrawn_at) : new Date(claim.created_at),
+            bgColor: "bg-green-50/80 border-green-100 text-green-800 dark:bg-green-950/20 dark:border-green-900/30 dark:text-green-300"
+        }))
+    ].sort((a, b) => b.date.getTime() - a.date.getTime());
+
     const IconType = projectTypeMap[project.type].icon;
+
+    const handleWithdraw = async () => {
+        if (!investor) return;
+
+        const result = await withdrawDistribution(investor.id, project.address);
+        console.log("Retirada de Beneficios: ", investor.id, project.address)
+        if (result.result) {
+            console.log("Withdraw distribution successfull:", result.result);
+        }
+    };
 
     if (!company) return;
 
@@ -79,9 +119,9 @@ const PortfolioListCard: React.FC<{ project: Project, investments: Investment[] 
                 </div>
 
                 <div className="md:col-span-2 col-span-6">
-                    <Button focusColor={company?.color}>
+                    <Button focusColor={company?.color} disabled={totalDistributions == 0} onClick={() => handleWithdraw()}>
                         Reclamar:
-                        <span> {formatCurrency(0)}</span>
+                        <span> {formatCurrency(totalDistributions || 0)}</span>
                     </Button>
                 </div>
 
@@ -97,11 +137,14 @@ const PortfolioListCard: React.FC<{ project: Project, investments: Investment[] 
             <CardContent>
                 {expanded &&
                     <div className="flex flex-col gap-4">
-                        <CardTitle>Inversiones Realizadas</CardTitle>
-                        {listInvestment.map((investment) => (
-                            <Card key={investment.id} className="p-2 grid grid-cols-6 items-center gap-4">
-                                <CardTitle>{formatCurrency(investment.amount * investment.price) || 0}</CardTitle>
-                                <CardDescription>{new Date(investment.created_at).toLocaleString()}</CardDescription>
+                        <CardTitle>Acciones Realizadas</CardTitle>
+                        {actions.map((action) => (
+                            <Card key={action.id} className={`p-3 grid grid-cols-6 items-center gap-4 border ${action.bgColor}`}>
+                                <span className="font-semibold col-span-1">{action.actionType}</span>
+                                <span className="font-medium col-span-2">{formatCurrency(action.amount) || 0}</span>
+                                <CardDescription className="col-span-3 text-right">
+                                    {action.date.toLocaleString()}
+                                </CardDescription>
                             </Card>
                         ))}
                     </div>

@@ -1,11 +1,10 @@
 import { createContext, useState, useEffect, useCallback } from "react";
-import { useFinancings } from "@/hooks/useFinancings";
 import { useUser } from "@/hooks/useUser";
-import { supabase } from "@/services/supabase.service";
-import type { Distribution } from "@/types/distribution";
+import { getDistributionsByInvestor } from "@/services/supabase.service";
+import type { DistributionClaim } from "@/types/distribution";
 
 export interface DistributionContextType {
-    distributions: Distribution[];
+    distributions: DistributionClaim[];
     loading: boolean;
     refreshDistributions: () => Promise<void>;
 }
@@ -13,63 +12,34 @@ export interface DistributionContextType {
 export const DistributionContext = createContext<DistributionContextType | undefined>(undefined);
 
 export function DistributionProvider({ children }: { children: React.ReactNode }) {
-    const { financings } = useFinancings();
-    const { user, role, investor, company } = useUser();
-    const [distributions, setDistributions] = useState<Distribution[]>([]);
+    const { investor, company } = useUser();
+    const [distributions, setDistributions] = useState<DistributionClaim[]>([]);
     const [loading, setLoading] = useState(true);
 
+    const investorAddress = investor?.address;
+    const companyId = company?.id;
+
     const fetchDistributions = useCallback(async () => {
-        if (!user) {
+        if (!companyId || !investorAddress) {
             setDistributions([]);
             setLoading(false);
             return;
         }
         setLoading(true);
         try {
-            const { data, error } = await supabase
-                .from("distributions")
-                .select("*");
-
-            if (error) throw error;
-
-            if (!data || data.length === 0) {
-                setDistributions([]);
-                return;
-            }
-
-            let filteredData = [];
-            if (role === "investor" && investor?.address) {
-                const investorAddr = investor.address.toLowerCase();
-                filteredData = data.filter((dist: any) => {
-                    const investorsList = (dist.investors || []).map((addr: string) => addr.toLowerCase());
-                    return investorsList.includes(investorAddr);
-                });
-            } else if (role === "company" && company?.id) {
-                filteredData = data.filter((dist: any) => dist.company_id === company.id);
-            }
-
-            const mappedDistributions: Distribution[] = filteredData.map((dist: any) => ({
-                id: dist.id,
-                company_id: dist.company_id,
-                asset_id: dist.asset_id,
-                investors: dist.investors || [],
-                distributions: (dist.distributions || []).map((amt: string) => Number(BigInt(amt) / BigInt(10 ** 14)) / 10000),
-                created_at: dist.created_at
-            }));
-
-            setDistributions(mappedDistributions);
+            const data = await getDistributionsByInvestor(investorAddress);
+            setDistributions(data);
+            console.log("Distributions updated:", data);
         } catch (error) {
             console.error("Error fetching distributions:", error);
-            setDistributions([]);
         } finally {
             setLoading(false);
         }
-    }, [user, role, investor, company]);
+    }, [investorAddress, companyId]);
 
-    // Carga inicial al cambiar proyectos/usuario
     useEffect(() => {
         fetchDistributions();
-    }, [fetchDistributions, financings]);
+    }, [fetchDistributions]);
 
     const refreshDistributions = useCallback(async () => {
         await fetchDistributions();

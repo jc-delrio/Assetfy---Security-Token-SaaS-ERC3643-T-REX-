@@ -30,7 +30,7 @@ export const withdrawDistribution = async (userId: string, token: string) => {
         const response = await fetch(`${API_URL}/api/distribution/withdraw`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ userId, token })
+            body: JSON.stringify({ userId, tokenAddress: token })
         });
 
         if (!response.ok) {
@@ -55,7 +55,7 @@ export const withdrawMultipleDistributions = async (userId: string, tokens: stri
         const response = await fetch(`${API_URL}/api/distribution/withdrawMultiple`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ userId, tokens })
+            body: JSON.stringify({ userId, tokenAddresses: tokens })
         });
 
         if (!response.ok) {

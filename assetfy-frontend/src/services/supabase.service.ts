@@ -10,6 +10,7 @@ import type { Project } from "@/types/project";
 import type { Company } from '@/types/company';
 import type { Investor } from '@/types/investor';
 import type { Investment } from '@/types/investment';
+import type { Distribution, DistributionClaim } from '@/types/distribution';
 import type { Portal } from '@/types/portal';
 
 export const signUpUser = async (email: string, password: string, role: string) => {
@@ -179,6 +180,28 @@ export const getInvestmentsByFinancingId = async (financingId: string[]): Promis
 
     if (error) throw new Error(error.message);
     return data as Investment[];
+};
+
+export const getDistributionsByInvestor = async (investorAddress: string): Promise<DistributionClaim[]> => {
+    const { data, error } = await supabase
+        .from("distribution_claims")
+        .select("*, distribution:distributions(*)")
+        .eq("investor_address", investorAddress)
+        .in("status", ["pending", "withdrawn"]);
+
+    if (error) throw new Error(error.message);
+    return data as DistributionClaim[];
+};
+
+export const getDistributionsByAsset = async (assetId: string): Promise<Distribution[]> => {
+    const { data, error } = await supabase
+        .from("distributions")
+        .select("*")
+        .eq("asset_id", assetId)
+        .order("created_at", { ascending: false });
+
+    if (error) throw new Error(error.message);
+    return data as Distribution[];
 };
 
 export const updatePortal = async (portalData: Portal, logoFile?: File | null) => {
