@@ -6,6 +6,7 @@ import { UserProvider } from "@/context/user-context";
 import { ProjectProvider } from "@/context/project-context";
 import { FinancingProvider } from "@/context/financing-context";
 import { InvestmentProvider } from "@/context/investment-context";
+import { DistributionProvider } from "@/context/distribution-context";
 import { Toaster } from "sonner";
 import './App.css'
 
@@ -16,10 +17,12 @@ createRoot(document.getElementById("root")!).render(
         <ProjectProvider>
             <FinancingProvider>
                 <InvestmentProvider>
-                    <StrictMode>
-                        <RouterProvider router={router} />
-                        <Toaster richColors closeButton position="bottom-center" duration={3000} />
-                    </StrictMode>
+                    <DistributionProvider>
+                        <StrictMode>
+                            <RouterProvider router={router} />
+                            <Toaster richColors closeButton position="bottom-center" duration={3000} />
+                        </StrictMode>
+                    </DistributionProvider>
                 </InvestmentProvider>
             </FinancingProvider>
         </ProjectProvider>

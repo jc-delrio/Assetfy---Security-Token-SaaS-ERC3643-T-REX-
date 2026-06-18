@@ -305,6 +305,7 @@ export type InvestorStats = Record<string, { totalInvested: number; investmentCo
 export type InvestorStatsResponse = {
     stats: InvestorStats;
     totalTokensMinted: number;
+    totalDistributions: number;
 };
 
 export const getInvestorStats = async (companyId: string): Promise<InvestorStatsResponse> => {
@@ -316,5 +317,5 @@ export const getInvestorStats = async (companyId: string): Promise<InvestorStats
     }
 
     const data = await response.json();
-    return { stats: data.stats as InvestorStats, totalTokensMinted: data.totalTokensMinted as number };
+    return { stats: data.stats as InvestorStats, totalTokensMinted: data.totalTokensMinted as number, totalDistributions: data.totalDistributions as number };
 }

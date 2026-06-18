@@ -49,7 +49,7 @@ const ProjectListCard: React.FC<{ project: Project }> = ({ project }) => {
                                 {formatCurrency(totalAmount || 0)}
                             </span>
                             {totalFunds - realFunds > 0 && <span className="font-light text-neutral-500 hidden md:block text-orange-600 opacity-80">
-                                {formatCurrency(totalFunds - realFunds)} autofinanciados
+                                <Badge variant="secondary" className="bg-orange-100">{formatCurrency(totalFunds - realFunds)} autofinanciados</Badge>
                             </span>}
                         </CardTitle>
                     </div>

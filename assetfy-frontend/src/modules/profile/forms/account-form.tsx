@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/select"
 
 import { updateCompanyAccount, updateUserEmail, updateUserPassword } from "@/services/supabase.service";
-import { updateInvestorAccount } from "@/services/contracts.service";
+import { updateInvestorAccount } from "@/services/contracts-sto.service";
 
 type FormErrors = {
     firstName?: string;

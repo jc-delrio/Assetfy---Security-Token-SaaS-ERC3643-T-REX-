@@ -2,14 +2,16 @@ import { ethers } from 'ethers';
 import fs from 'fs';
 import { encryptPrivateKey } from '../utils/crypto.js';
 import { generateNewKey, getEthersSigner } from '../services/account.service.js';
-import { deployAndSetupIdentity } from '../services/contract.service.js';
+import { deployAndSetupIdentity } from '../services/contract-sto.service.js';
 import { supabase } from '../config/supabase.config.js';
 import slugify from 'slugify';
 import dotenv from 'dotenv';
 dotenv.config();
 
+// Direccion de la stablecoin Mock EURD en la red sepolia
 const EURD_ADDRESS = process.env.EURD_ADDRESS;
 
+// Controlador para el registro de empresas
 export const registerCompany = async (req, res) => {
     try {
         const companyData = JSON.parse(req.body.companyData);
@@ -25,7 +27,7 @@ export const registerCompany = async (req, res) => {
         console.log(`  [1/5] 🔑  Generando clave privada (EOA)...`);
         const eoaPrivateKey = await generateNewKey();
         console.log(`         ✅  Private Key generada.`);
-        
+
         console.log(`  [2/5] 📬  Derivando dirección de cuenta...`);
         const companySigner = await getEthersSigner(eoaPrivateKey);
         const companyAddress = await companySigner.getAddress();
@@ -90,7 +92,7 @@ export const registerCompany = async (req, res) => {
             .select();
 
         if (error) throw new Error(`Fallo en Supabase: ${error.message}`);
-        
+
         console.log(`${'═'.repeat(60)}`);
         console.log(`  🎉  REGISTRO COMPLETADO: ${companyData.company}`);
         console.log(`      Wallet   : ${companyAddress}`);

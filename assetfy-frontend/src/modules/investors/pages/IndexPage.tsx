@@ -4,7 +4,7 @@ import StatCard from "@/components/ui/stat-card";
 import { useEffect, useState } from "react";
 import type { Investor } from "../../../types/investor";
 import { getInvestors } from "@/services/supabase.service";
-import { getInvestorStats, type InvestorStats } from "@/services/contracts.service";
+import { getInvestorStats, type InvestorStats } from "@/services/contracts-sto.service";
 import { useUser } from "@/hooks/useUser";
 import { formatCurrency, formatNumber } from "@/utils/format-number";
 
@@ -13,6 +13,7 @@ export default function IndexPage() {
     const [investors, setInvestors] = useState<Investor[]>([]);
     const [investorStats, setInvestorStats] = useState<InvestorStats>({});
     const [totalTokensMinted, setTotalTokensMinted] = useState(0);
+    const [totalDistributions, setTotalDistributions] = useState(0);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -25,9 +26,10 @@ export default function IndexPage() {
     useEffect(() => {
         if (!company?.id) return;
         getInvestorStats(company.id)
-            .then(({ stats, totalTokensMinted }) => {
+            .then(({ stats, totalTokensMinted, totalDistributions }) => {
                 setInvestorStats(stats);
                 setTotalTokensMinted(totalTokensMinted);
+                setTotalDistributions(totalDistributions);
             })
             .catch(console.error);
     }, [company?.id]);
@@ -53,7 +55,7 @@ export default function IndexPage() {
                     />
                     <StatCard
                         title="Beneficios entregados"
-                        value={formatCurrency(0)}
+                        value={formatCurrency(totalDistributions)}
                     />
                 </div>
 

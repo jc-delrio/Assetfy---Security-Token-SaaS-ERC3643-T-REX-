@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { signUpInvestor, signOut } from "@/services/supabase.service"
-import { registerInvestor } from "@/services/contracts.service"
+import { registerInvestor } from "@/services/contracts-sto.service"
 import {
     Select,
     SelectContent,

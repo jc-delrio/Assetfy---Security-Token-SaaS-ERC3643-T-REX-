@@ -1,3 +1,6 @@
+// Configuración ZeroDev
+// Se usa ZeroDev como servicio para EIP-7701 (Smart Contract Account)
+
 import { http, createPublicClient } from "viem"
 import { sepolia } from "viem/chains";
 

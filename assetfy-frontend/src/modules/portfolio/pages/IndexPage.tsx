@@ -6,13 +6,17 @@ import DashboardLayout from "@/components/layouts/dashboard-layout";
 import PortfolioList from "@/modules/portfolio/components/portfolio-list";
 import PortfolioHeader from "@/modules/portfolio/components/portfolio-header";
 import { Button } from "@/components/ui/button";
-import { Link } from "react-router-dom";
+import { withdrawMultipleDistributions } from "@/services/contract-distribution.service";
+import { useDistributions } from "@/hooks/useDistributions";
+import { formatCurrency } from "@/utils/format-number";
 
 export default function IndexPage() {
-    const { user, company } = useUser();
+    const { user, company, investor, role } = useUser();
     const { projects, loading } = useProjects();
     const { financings } = useFinancings();
     const { investments } = useInvestments();
+    const { distributions, refreshDistributions } = useDistributions();
+
     const userInvestments = investments.filter((i) => i.investor_id === user?.id);
 
     const investedProjects = projects.filter((p) =>
@@ -22,16 +26,37 @@ export default function IndexPage() {
         )
     );
 
+    const totalClaimable = distributions
+        .filter((claim) => claim.status === "pending")
+        .reduce((sum, claim) => sum + claim.amount, 0);
+
+    const handleWithdrawMultiple = async () => {
+        if (!user?.id || distributions.length === 0) return;
+        const tokens = distributions
+            .filter((claim) => claim.status === "pending")
+            .map((claim) => {
+                const proj = projects.find((p) => p.id === claim.distribution?.asset_id);
+                return proj?.address;
+            })
+            .filter((addr): addr is string => !!addr);
+        const uniqueTokens = [...new Set(tokens)];
+        if (uniqueTokens.length === 0) return;
+        const result = await withdrawMultipleDistributions(user.id, uniqueTokens);
+        if (result.result) {
+            await refreshDistributions();
+        }
+    };
+
     return (
         <DashboardLayout>
             <div className="flex flex-col gap-6 pb-6">
                 <PortfolioHeader projects={investedProjects} investments={userInvestments} financings={financings} />
 
-                <Link to="/projects/create" className="md:col-span-6 col-span-12 flex md:justify-end">
-                    <Button focusColor={company?.color}>
-                        Reclamar: 0,00 €
+                <div className="md:col-span-6 col-span-12 flex md:justify-end">
+                    <Button focusColor={company?.color} onClick={handleWithdrawMultiple} disabled={totalClaimable <= 0}>
+                        Reclamar Todo: {formatCurrency(totalClaimable)}
                     </Button>
-                </Link>
+                </div>
 
                 <PortfolioList projects={investedProjects} financings={financings} investments={userInvestments} loading={loading} />
             </div>

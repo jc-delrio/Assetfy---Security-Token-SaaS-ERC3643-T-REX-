@@ -14,7 +14,7 @@ import type { Investor } from "@/types/investor";
 import { regionMap } from "@/utils/region-map";
 import { investorStatusMap } from "../utils/investor-status";
 import { formatCurrency, formatNumber } from "@/utils/format-number";
-import { getInvestorInvestments, type InvestorInvestment } from "@/services/contracts.service";
+import { getInvestorInvestments, type InvestorInvestment } from "@/services/contracts-sto.service";
 
 type InvestorProfileSheetProps = {
     investor: Investor | null;

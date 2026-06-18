@@ -9,7 +9,7 @@ import {
 import InvestorListCard from "./investor-list-card";
 import { Loader2, Users2 } from "lucide-react"
 import type { Investor } from "../../../types/investor";
-import type { InvestorStats } from "@/services/contracts.service";
+import type { InvestorStats } from "@/services/contracts-sto.service";
 import { useState } from "react";
 import PageNavTools from "@/components/navigation/page-nav-tools";
 import { useUser } from "@/hooks/useUser";
