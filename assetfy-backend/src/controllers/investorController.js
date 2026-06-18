@@ -79,7 +79,27 @@ export const getInvestorStats = async (req, res) => {
             stats[id].investmentCount = financingIdSets[id].size;
         }
 
-        res.json({ success: true, stats, totalTokensMinted });
+        // 4. Obtener total de beneficios repartidos en todos los proyectos de la empresa
+        const { data: companyAssets, error: assetsError } = await supabase
+            .from('assets')
+            .select('id')
+            .eq('company_id', companyId);
+
+        let totalDistributions = 0;
+        if (!assetsError && companyAssets && companyAssets.length > 0) {
+            const assetIds = companyAssets.map(a => a.id);
+            const { data: distributions, error: distError } = await supabase
+                .from('distributions')
+                .select('total_amount')
+                .in('asset_id', assetIds);
+
+            if (!distError && distributions) {
+                totalDistributions = distributions.reduce((sum, d) => sum + (d.total_amount || 0), 0);
+            }
+        }
+
+        res.json({ success: true, stats, totalTokensMinted, totalDistributions });
+
     } catch (error) {
         console.error("Error al obtener stats de inversores:", error);
         res.status(500).json({ error: error.message });
