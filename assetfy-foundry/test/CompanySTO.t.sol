@@ -7,6 +7,7 @@ import { EURDMock } from "../src/EURDMock.sol";
 
 // ==========================================
 // MOCK DEL T-REX
+// Se crea un mock del security token para simular su comportamiento y probar el STO
 // ==========================================
 contract MockTREX {
     mapping(address => uint256) public balanceOf;
@@ -24,40 +25,33 @@ contract MockTREX {
 
 contract CompanyStoTest is Test {
     CompanySTO public stoC1;
-    //CompanySTO public stoC2;
     EURDMock public eurd;
     MockTREX public c1token1;
     MockTREX public c1token2;
-    //MockTREX public c2token1;
-    //MockTREX public c2token2;
 
-    // Actores (usamos makeAddr de Foundry para que la consola muestre sus nombres si falla)
+    // Definición de actores
     address public platform = vm.addr(1);
     address public company1 = vm.addr(2);
-    //address public company2 = makeAddr("Company2");
     address public investor1 = vm.addr(3);
     address public investor2 = vm.addr(4);
-    //address public investor3 = makeAddr("Investor3");
 
     function setUp() public {
         eurd = new EURDMock();
         c1token1 = new MockTREX();
         c1token2 = new MockTREX();
-        //c2token1 = new MockTREX();
-        //c2token2 = new MockTREX();
         stoC1 = new CompanySTO(platform, company1, address(eurd));
-        //stoC2 = new CompanySTO(platform, company2, address(eurd));
 
-        // Repartimos 10.000 EURD a cada inversor
+        // Repartimos EURD a cada inversor
         eurd.mint(investor1, type(uint128).max);
         eurd.mint(investor2, type(uint128).max);
-        //eurd.mint(investor3, 10000 * 10**18);
     }
 
     // ==========================================
     // 1. TEST UNITARIOS
     // ==========================================
-    function test_startFinancing() public {
+
+    // Test de la función startFinancing -> Se verifica que la empresa pueda iniciar una financiación
+    function testStartFinancing() public {
 
         //---------------- Comprobaciones iniciales ----------------
         (uint256 price, uint256 supply, uint256 available, uint256 funds, CompanySTO.Status status, uint256 minInvestment, uint256 maxInvestment, bool allowRejects) = stoC1.assets(address(c1token1));
@@ -100,7 +94,8 @@ contract CompanyStoTest is Test {
         vm.stopPrank();
     }
 
-    function test_invest() public {
+    // Test de la función invest -> Se verifica que el inversor pueda invertir en la financiación
+    function testInvest() public {
         vm.startPrank(company1);
         stoC1.startFinancing(address(c1token1), 1000, 50,1,50, true);
         vm.stopPrank();
@@ -140,7 +135,8 @@ contract CompanyStoTest is Test {
         vm.stopPrank();
     }
 
-    function test_cancelFinancing() public {
+    // Test de la función cancelFinancing -> Se verifica que la empresa pueda cancelar la financiación
+    function testCancelFinancing() public {
         vm.startPrank(company1);
         stoC1.startFinancing(address(c1token1), 1000, 50, 1, 50, true);
         vm.stopPrank();
@@ -176,7 +172,8 @@ contract CompanyStoTest is Test {
         //-------------------------------------------------------
     }
 
-    function test_completeFinancing() public {
+    // Test de la función completeFinancing -> Se verifica que la empresa pueda completar una financiación INCOPMPLETA (autofinanciación parcial)
+    function testCompleteFinancing() public {
         vm.startPrank(company1);
         stoC1.startFinancing(address(c1token1), 1000, 50, 1, 50, true);
         vm.stopPrank();
@@ -215,7 +212,8 @@ contract CompanyStoTest is Test {
         //-------------------------------------------------------
     }
 
-    function test_fullCompleteFinancing() public {
+    // Test de la función completeFinancing -> Se verifica que la empresa pueda completar una financiación COMPLETA
+    function testFullCompleteFinancing() public {
         vm.startPrank(company1);
         stoC1.startFinancing(address(c1token1), 1000, 10, 1, 10, true);
         vm.stopPrank();
@@ -250,7 +248,8 @@ contract CompanyStoTest is Test {
         //-------------------------------------------------------
     }
 
-    function test_pauseFinancing() public {
+    // Test de la función pauseFinancing -> Se verifica que la empresa pueda pausar la financiación
+    function testPauseFinancing() public {
         vm.startPrank(company1);
 
         // Pausar un token en estado (PENDING), debe revertir
@@ -278,7 +277,28 @@ contract CompanyStoTest is Test {
         vm.stopPrank();
     }
 
-    function test_rejectInvestment() public {
+    // Test de la función unpauseFinancing -> Se verifica que la empresa pueda despausar una financiación pausada
+    function testUnpauseFinancing() public {
+        vm.startPrank(company1);
+
+        stoC1.startFinancing(address(c1token1), 1000, 50, 1, 50, true);
+        stoC1.pauseFinancing(address(c1token1));
+        //---------------- Comprobaciones PAUSED ----------------
+        (,,,,CompanySTO.Status status,,,) = stoC1.assets(address(c1token1));
+        assertEq(uint(status), uint(CompanySTO.Status.PAUSED));
+        //---------------------------------------------------------
+
+        stoC1.unpauseFinancing(address(c1token1));
+        //---------------- Comprobaciones FINANCING ----------------
+        (,,,,status,,,) = stoC1.assets(address(c1token1));
+        assertEq(uint(status), uint(CompanySTO.Status.FINANCING));
+        //---------------------------------------------------------
+
+        vm.stopPrank();
+    }
+
+    // Test de la función rejectInvestment -> Se verifica que la empresa pueda rechazar una inversión de una financiación pausada
+    function testRejectInvestment() public {
         vm.startPrank(company1);
         stoC1.startFinancing(address(c1token1), 1000, 50, 1, 50, true);
         vm.stopPrank();
@@ -318,27 +338,8 @@ contract CompanyStoTest is Test {
         //-------------------------------------------------------
     }
 
-
-    function test_unpauseFinancing() public {
-        vm.startPrank(company1);
-
-        stoC1.startFinancing(address(c1token1), 1000, 50, 1, 50, true);
-        stoC1.pauseFinancing(address(c1token1));
-        //---------------- Comprobaciones PAUSED ----------------
-        (,,,,CompanySTO.Status status,,,) = stoC1.assets(address(c1token1));
-        assertEq(uint(status), uint(CompanySTO.Status.PAUSED));
-        //---------------------------------------------------------
-
-        stoC1.unpauseFinancing(address(c1token1));
-        //---------------- Comprobaciones FINANCING ----------------
-        (,,,,status,,,) = stoC1.assets(address(c1token1));
-        assertEq(uint(status), uint(CompanySTO.Status.FINANCING));
-        //---------------------------------------------------------
-
-        vm.stopPrank();
-    }
-
-    function test_invest_RejectsDisabled() public {
+    // Test de la función invest_RejectsDisabled -> Se verifica que no se pueda rechazar una inversión si está deshabilitada
+    function testInvestRejectsDisabled() public {
         vm.startPrank(company1);
         stoC1.startFinancing(address(c1token1), 1000, 50, 1, 50, false); // false = No permite rechazos
         vm.stopPrank();
@@ -347,13 +348,18 @@ contract CompanyStoTest is Test {
         eurd.approve(address(stoC1), 1000);
         stoC1.invest(address(c1token1), 1);
 
-        // Intentamos rechazar, pero está deshabilitado
+        // Intentamos rechazar, pero está deshabilitada
         vm.expectRevert(abi.encodeWithSelector(CompanySTO.ErrorNotAllowRejects.selector, address(c1token1)));
         stoC1.rejectInvestment(address(c1token1));
         vm.stopPrank();
     }
 
-    function test_financing_completed_and_start_again() public {
+    // ==========================================
+    // 2. TEST FUNCIONALES
+    // ==========================================
+
+    // Test de la función financiación - completar fase - iniciar nueva financiación -> Se verifica que la empresa pueda financiar un activo, completar la financiación y volver a iniciar una nueva financiación
+    function testFinancingCompletedAndStartAgain() public {
         vm.startPrank(company1);
         stoC1.startFinancing(address(c1token1), 1000, 50, 1, 50, true);
         vm.stopPrank();
@@ -399,10 +405,11 @@ contract CompanyStoTest is Test {
     }
 
     // ==========================================
-    // TEST DE FUZZING (Lógica de Negocio)
+    // 3. TEST DE FUZZING UNITARIOS
     // ==========================================
 
-    function testFuzz_startFinancing(uint256 price, uint256 supply) public {
+    // Test de la función startFinancing -> Se verifica que la empresa pueda iniciar una financiación
+    function testFuzzStartFinancing(uint256 price, uint256 supply) public {
         price = bound(price, 1, type(uint128).max);
         supply = bound(supply, 1, type(uint128).max);
 
@@ -425,7 +432,8 @@ contract CompanyStoTest is Test {
         assertEq(uint(status), uint(CompanySTO.Status.FINANCING), "Estado incorrecto");
     }
 
-    function testFuzz_invest(uint256 amountToBuy) public {
+    // Test de la función invest -> Se verifica que el inversor pueda invertir en una financiación
+    function testFuzzInvest(uint256 amountToBuy) public {
         uint256 price = 100 * 10**18; // 100 EURD
         uint256 totalTokens = 250;
         
@@ -460,17 +468,18 @@ contract CompanyStoTest is Test {
     }
 
     // ==========================================
-    // TEST DE FUZZING (Flujo de Vida Completo Multi-Asset)
+    // TEST DE FUZZING FUNCIONALES
     // ==========================================
     
-    function testFuzz_FullLifecycle_MultiAsset(
+    // Test fuzzing ciclo completo multi-asset -> Simulación de ciclo completo con 2 activos y 2 inversores
+    function testFuzzFullLifecycleMultiAsset(
         uint256 amount1A,
         uint256 amount2A,
         uint256 amount2B,
         uint256 amount1B,
         uint256 amount1AReinvest
     ) public {
-        // 1. Acotamos los números aleatorios de 1 a 50
+        // Acotamos los números aleatorios de 1 a 50
         amount1A = bound(amount1A, 1, 50);
         amount2A = bound(amount2A, 1, 50);
         amount2B = bound(amount2B, 1, 50);
@@ -594,7 +603,4 @@ contract CompanyStoTest is Test {
         assertEq(fundsA, 0, "Los fondos de A no se enviaron al finalizar");
         assertEq(eurd.balanceOf(company1), cost2B + cost1B + cost2A + cost1AReinvest, "Empresa no tiene el total de A + B");
     }
-
-
-
 }

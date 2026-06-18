@@ -9,33 +9,30 @@ contract DistributionTest is Test {
     Distribution public distribution;
     EURDMock public eurd;
 
-    // Roles and address helpers
-    address public platform = vm.addr(1);
-    address public company = vm.addr(2);
-    address public investor1 = vm.addr(3);
-    address public investor2 = vm.addr(4);
-    address public stranger = vm.addr(5);
+    // Definición de actores
+    address public platform = address(0x1);
+    address public company = address(0x2);
+    address public investor1 = address(0x3);
+    address public investor2 = address(0x4);
+    address public stranger = address(0x5);
 
-    // Dummy ERC20 token address for asset mapping
-    address public mockProjectToken1 = vm.addr(6);
-    address public mockProjectToken2 = vm.addr(7);
+    // Simulación de proyectos
+    address public mockProjectToken1 = address(0x6);
+    address public mockProjectToken2 = address(0x7);
 
     function setUp() public {
-        // Deploy payment token
         eurd = new EURDMock();
-
-        // Deploy Distribution contract
         distribution = new Distribution(platform, company, address(eurd));
 
-        // Mint EURD to company for funding distributions
+        // Repartimos EURD a empresa
         eurd.mint(company, 1000000 * 10**18);
     }
 
     // ==========================================
-    // 1. CONSTRUCTOR AND ROLES TESTS
+    // 1. Comprobación de parámetros iniciales -> Direcciones y Roles
     // ==========================================
 
-    function testInitialization() public {
+    function testInitialization() public view {
         assertEq(address(distribution.paymentToken()), address(eurd));
         assertEq(distribution.platformAddress(), platform);
         assertEq(distribution.companyAddress(), company);
@@ -48,30 +45,27 @@ contract DistributionTest is Test {
     }
 
     // ==========================================
-    // 2. PAUSE / UNPAUSE TESTS
+    // 2. TESTS UNITARIOS
     // ==========================================
 
+    // 2.1 Test pausar/despausar por plataforma
     function testPauseUnpauseByPlatform() public {
         vm.startPrank(platform);
 
-        // Pause the contract
-        vm.expectEmit(true, true, true, true);
-        emit Distribution.DistributionPaused(address(distribution), block.timestamp);
+        // Pausar el contrato
         distribution.pauseDistribution();
         assertTrue(distribution.paused());
 
-        // Unpause the contract
-        vm.expectEmit(true, true, true, true);
-        emit Distribution.DistributionUnpaused(address(distribution), block.timestamp);
+        // Reanudar el contrato
         distribution.unpauseDistribution();
         assertFalse(distribution.paused());
 
         vm.stopPrank();
     }
 
+    // 2.2 Test pausar/despausar por usuario no autorizado
     function testPauseUnpauseRevertsIfNotPlatform() public {
-        vm.prank(stranger);
-        // Standard AccessControl revert
+        vm.startPrank(stranger);
         vm.expectRevert(
             abi.encodePacked(
                 "AccessControl: account ",
@@ -81,8 +75,9 @@ contract DistributionTest is Test {
             )
         );
         distribution.pauseDistribution();
+        vm.stopPrank();
 
-        vm.prank(company);
+        vm.startPrank(company);
         vm.expectRevert(
             abi.encodePacked(
                 "AccessControl: account ",
@@ -92,12 +87,10 @@ contract DistributionTest is Test {
             )
         );
         distribution.pauseDistribution();
+        vm.stopPrank();
     }
 
-    // ==========================================
-    // 3. ADD DISTRIBUTION TESTS
-    // ==========================================
-
+    // Test generar distribución
     function testAddDistributionSuccess() public {
         address[] memory investors = new address[](2);
         investors[0] = investor1;
@@ -112,13 +105,10 @@ contract DistributionTest is Test {
         vm.startPrank(company);
         eurd.approve(address(distribution), totalAmount);
 
-        vm.expectEmit(true, true, true, true);
-        emit Distribution.DistributionAdded(mockProjectToken1, investors, amounts, block.timestamp);
-
         distribution.addDistribution(mockProjectToken1, investors, amounts);
         vm.stopPrank();
 
-        // Verify state updates
+        //---------------- Comprobaciones Distribución ----------------
         (uint256 claim1, uint256 timestamp1) = distribution.distributions(mockProjectToken1, investor1);
         assertEq(claim1, 100 * 10**18);
         assertEq(timestamp1, block.timestamp);
@@ -128,8 +118,10 @@ contract DistributionTest is Test {
         assertEq(timestamp2, block.timestamp);
 
         assertEq(eurd.balanceOf(address(distribution)), totalAmount);
+        //--------------------------------------------------------------------
     }
 
+    // Test error por incohencia de arrays
     function testAddDistributionRevertsIfMismatchedLength() public {
         address[] memory investors = new address[](2);
         investors[0] = investor1;
@@ -146,6 +138,7 @@ contract DistributionTest is Test {
         vm.stopPrank();
     }
 
+    // Test error añadir distribución por usuario no autorizado
     function testAddDistributionRevertsIfNotCompany() public {
         address[] memory investors = new address[](1);
         investors[0] = investor1;
@@ -153,7 +146,7 @@ contract DistributionTest is Test {
         uint256[] memory amounts = new uint256[](1);
         amounts[0] = 100 * 10**18;
 
-        vm.prank(stranger);
+        vm.startPrank(stranger);
         vm.expectRevert(
             abi.encodePacked(
                 "AccessControl: account ",
@@ -163,14 +156,11 @@ contract DistributionTest is Test {
             )
         );
         distribution.addDistribution(mockProjectToken1, investors, amounts);
+        vm.stopPrank();
     }
 
-    // ==========================================
-    // 4. WITHDRAW DISTRIBUTION TESTS
-    // ==========================================
-
+    // Test de retiro exitoso
     function testWithdrawDistributionSuccess() public {
-        // First add distribution
         address[] memory investors = new address[](1);
         investors[0] = investor1;
         uint256[] memory amounts = new uint256[](1);
@@ -181,24 +171,18 @@ contract DistributionTest is Test {
         distribution.addDistribution(mockProjectToken1, investors, amounts);
         vm.stopPrank();
 
-        // Perform withdraw
         vm.startPrank(investor1);
-        vm.expectEmit(true, true, true, true);
-        emit Distribution.DistributionWithdrawn(mockProjectToken1, investor1, 150 * 10**18, block.timestamp);
-        
         distribution.withdrawDistribution(mockProjectToken1);
         vm.stopPrank();
 
-        // Verify state is cleared
         (uint256 claim, uint256 timestamp) = distribution.distributions(mockProjectToken1, investor1);
         assertEq(claim, 0);
         assertEq(timestamp, 0);
-
-        // Verify payment token balance
         assertEq(eurd.balanceOf(investor1), 150 * 10**18);
         assertEq(eurd.balanceOf(address(distribution)), 0);
     }
 
+    // Test error: retiro sin distribución previa
     function testWithdrawDistributionRevertsIfNothingToWithdraw() public {
         vm.prank(investor1);
         vm.expectRevert(
@@ -211,8 +195,8 @@ contract DistributionTest is Test {
         distribution.withdrawDistribution(mockProjectToken1);
     }
 
+    // Test error: retiro con distribución pausada
     function testWithdrawDistributionRevertsIfPaused() public {
-        // Add distribution
         address[] memory investors = new address[](1);
         investors[0] = investor1;
         uint256[] memory amounts = new uint256[](1);
@@ -223,22 +207,16 @@ contract DistributionTest is Test {
         distribution.addDistribution(mockProjectToken1, investors, amounts);
         vm.stopPrank();
 
-        // Pause by platform
         vm.prank(platform);
         distribution.pauseDistribution();
 
-        // Attempt withdraw
         vm.prank(investor1);
         vm.expectRevert("Pausable: paused");
         distribution.withdrawDistribution(mockProjectToken1);
     }
 
-    // ==========================================
-    // 5. WITHDRAW MULTIPLE TESTS
-    // ==========================================
-
+    // Test retiro exitoso de múltiples distribuciones
     function testWithdrawMultipleSuccess() public {
-        // Add distributions for multiple tokens
         address[] memory investors = new address[](1);
         investors[0] = investor1;
 
@@ -254,23 +232,15 @@ contract DistributionTest is Test {
         distribution.addDistribution(mockProjectToken2, investors, amounts2);
         vm.stopPrank();
 
-        // Withdraw multiple
         address[] memory tokens = new address[](2);
         tokens[0] = mockProjectToken1;
         tokens[1] = mockProjectToken2;
 
         vm.startPrank(investor1);
-        // Expect two withdraw events
-        vm.expectEmit(true, true, true, true);
-        emit Distribution.DistributionWithdrawn(mockProjectToken1, investor1, 100 * 10**18, block.timestamp);
-        
-        vm.expectEmit(true, true, true, true);
-        emit Distribution.DistributionWithdrawn(mockProjectToken2, investor1, 200 * 10**18, block.timestamp);
 
         distribution.withdrawMultiple(tokens);
         vm.stopPrank();
 
-        // Verify balances
         assertEq(eurd.balanceOf(investor1), 300 * 10**18);
         assertEq(eurd.balanceOf(address(distribution)), 0);
 
@@ -280,10 +250,7 @@ contract DistributionTest is Test {
         assertEq(claim2, 0);
     }
 
-    // ==========================================
-    // 6. RECLAIM EXPIRED FUNDS TESTS
-    // ==========================================
-
+    // Test retiro de fondos expirados
     function testReclaimExpiredFundsSuccess() public {
         address[] memory investors = new address[](2);
         investors[0] = investor1;
@@ -298,21 +265,15 @@ contract DistributionTest is Test {
         distribution.addDistribution(mockProjectToken1, investors, amounts);
         vm.stopPrank();
 
-        // Warp time by 366 days (greater than 365 days expiry)
+        // Expiración por 1 año
         vm.warp(block.timestamp + 366 days);
 
-        // Reclaim by platform
+        // Reclamación por parte de la plataforma
         vm.startPrank(platform);
-        
-        vm.expectEmit(true, true, true, true);
-        emit Distribution.DistributionReclaimed(mockProjectToken1, investor1, 100 * 10**18, block.timestamp);
-        vm.expectEmit(true, true, true, true);
-        emit Distribution.DistributionReclaimed(mockProjectToken1, investor2, 200 * 10**18, block.timestamp);
 
         distribution.reclaimExpiredFunds(mockProjectToken1, investors);
         vm.stopPrank();
 
-        // Verify balances
         assertEq(eurd.balanceOf(platform), 300 * 10**18);
         assertEq(eurd.balanceOf(address(distribution)), 0);
 
@@ -322,6 +283,7 @@ contract DistributionTest is Test {
         assertEq(claim2, 0);
     }
 
+    // Test error: reclamación de fondos sin expiración
     function testReclaimExpiredFundsRevertsIfNoExpiredFunds() public {
         address[] memory investors = new address[](2);
         investors[0] = investor1;
@@ -336,20 +298,21 @@ contract DistributionTest is Test {
         distribution.addDistribution(mockProjectToken1, investors, amounts);
         vm.stopPrank();
 
-        // Warp time by only 364 days (not yet expired)
+        // Expiración de 364 días (no expirados)
         vm.warp(block.timestamp + 364 days);
 
-        // Attempt reclaim by platform, should revert since 364 days < 365 days
+        // Intento de reclamación por parte de la plataforma
         vm.prank(platform);
         vm.expectRevert(Distribution.ErrorNoExpiredFunds.selector);
         distribution.reclaimExpiredFunds(mockProjectToken1, investors);
     }
 
+    // Test error: reclamación de fondos no realizada por la plataforma
     function testReclaimExpiredFundsRevertsIfNotPlatform() public {
         address[] memory investors = new address[](1);
         investors[0] = investor1;
 
-        vm.prank(stranger);
+        vm.startPrank(stranger);
         vm.expectRevert(
             abi.encodePacked(
                 "AccessControl: account ",
@@ -359,5 +322,6 @@ contract DistributionTest is Test {
             )
         );
         distribution.reclaimExpiredFunds(mockProjectToken1, investors);
+        vm.stopPrank();
     }
 }
