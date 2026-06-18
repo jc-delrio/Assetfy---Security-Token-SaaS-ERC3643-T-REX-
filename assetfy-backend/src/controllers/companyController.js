@@ -8,8 +8,10 @@ import slugify from 'slugify';
 import dotenv from 'dotenv';
 dotenv.config();
 
+// Direccion de la stablecoin Mock EURD en la red sepolia
 const EURD_ADDRESS = process.env.EURD_ADDRESS;
 
+// Controlador para el registro de empresas
 export const registerCompany = async (req, res) => {
     try {
         const companyData = JSON.parse(req.body.companyData);
@@ -40,30 +42,16 @@ export const registerCompany = async (req, res) => {
         console.log(`  [4/5] 📜  Desplegando contrato STO...`);
         const platformProvider = new ethers.JsonRpcProvider(process.env.RPC_URL);
         const platformSigner = new ethers.Wallet(process.env.PLATFORM_PK, platformProvider);
-
         const artifactJson = fs.readFileSync("./abis/CompanySTO.json", "utf8");
         const artifact = JSON.parse(artifactJson);
 
-        const stoFactory = new ethers.ContractFactory(artifact.abi, artifact.bytecode.object || artifact.bytecode, platformSigner);
-        const stoContract = await stoFactory.deploy(platformSigner.address, companyAddress, EURD_ADDRESS, { gasLimit: 6000000 });
+        const factory = new ethers.ContractFactory(artifact.abi, artifact.bytecode.object || artifact.bytecode, platformSigner);
+        const stoContract = await factory.deploy(platformSigner.address, companyAddress, EURD_ADDRESS, { gasLimit: 6000000 });
         await stoContract.waitForDeployment();
         const stoAddress = await stoContract.getAddress();
         console.log(`         ✅  STO desplegado  : ${stoAddress}`);
 
-        // 4. Desplegar Contrato Distribution
-        console.log(`  [4/5] 📜  Desplegando contrato Distribution...`);
-
-        const distributionArtifactJson = fs.readFileSync("./abis/Distribution.json", "utf8");
-        const distributionArtifact = JSON.parse(distributionArtifactJson);
-
-        const distributionFactory = new ethers.ContractFactory(distributionArtifact.abi, distributionArtifact.bytecode.object || distributionArtifact.bytecode, platformSigner);
-        const distributionContract = await distributionFactory.deploy(platformSigner.address, companyAddress, EURD_ADDRESS, { gasLimit: 6000000 });
-        await distributionContract.waitForDeployment();
-        const distributionAddress = await distributionContract.getAddress();
-        console.log(`         ✅  Distribution desplegado  : ${distributionAddress}`);
-
-
-        // 5. Guardar en Supabase
+        // 4. Guardar en Supabase
         console.log(`  [5/5] 💾  Guardando en base de datos...`);
         let logoUrl = null;
         if (logoFile) {
@@ -99,8 +87,7 @@ export const registerCompany = async (req, res) => {
                 wallet: companyAddress,
                 identity_address: identityAddress,
                 encrypted_pk: encryptedPK,
-                sto_address: stoAddress,
-                distribution_address: distributionAddress
+                sto_address: stoAddress
             }])
             .select();
 
@@ -111,7 +98,6 @@ export const registerCompany = async (req, res) => {
         console.log(`      Wallet   : ${companyAddress}`);
         console.log(`      Identity : ${identityAddress}`);
         console.log(`      STO      : ${stoAddress}`);
-        console.log(`      Distribution : ${distributionAddress}`);
         console.log(`${'═'.repeat(60)}\n`);
 
         res.json({
@@ -119,8 +105,7 @@ export const registerCompany = async (req, res) => {
             companyId: data[0].id,
             companyWallet: companyAddress,
             identityAddress: identityAddress,
-            stoAddress: stoAddress,
-            distributionAddress: distributionAddress
+            stoAddress: stoAddress
         });
 
     } catch (error) {

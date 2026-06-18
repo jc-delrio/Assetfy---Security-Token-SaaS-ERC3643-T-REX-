@@ -1,5 +1,9 @@
 #!/bin/bash
 
+########################################
+# Script de ayuda en el desarrollo para verificar el estado de un activo en la blockchain
+########################################
+
 # Cargar variables de entorno desde .env
 if [ -f .env ]; then
     export $(grep -v '^#' .env | xargs)

@@ -17,13 +17,14 @@ import { TrustedIssuersRegistry } from "@tokeny/erc3643/registry/implementation/
 import { ClaimTopicsRegistry } from "@tokeny/erc3643/registry/implementation/ClaimTopicsRegistry.sol";
 import { ModularCompliance } from "@tokeny/erc3643/compliance/modular/ModularCompliance.sol";
 
-// Contratos de ONCHAINID
+// Contratos de ONCHAINID necesarios para la gestión de identidades de empresas e inversores
 import {IdFactory} from "@onchain-id/solidity/contracts/factory/IdFactory.sol";
 import {Identity} from "@onchain-id/solidity/contracts/Identity.sol";
 import {ImplementationAuthority as IdAuthority} from "@onchain-id/solidity/contracts/proxy/ImplementationAuthority.sol";
 
 contract DeployTREXFactory is Script {
     function run() external {
+        // La plataforma es quien despliega este contrato de factory, sobre el que se desplegarán los security tokens para ahorro de gas (patrón factory)
         uint256 deployerPrivateKey = vm.envUint("PLATFORM_PK");
         address deployer = vm.addr(deployerPrivateKey);
 
@@ -42,14 +43,20 @@ contract DeployTREXFactory is Script {
         console.log("1. Implementaciones desplegadas");
 
         // 2. Desplegar el Authority
+        // El authority actúa como intermediario entre la factory y las implementaciones, gestionando las versiones
+        // .... Parametro 1 [bool]: true: El contrato se define como master y permite crear nuevas versiones
+        // .... Parametro 2 [address]: Se define la dirección del TREXFactory asociado -> En este paso aún no se ha desplegado FactoryTREX y se define provisionalmente como address(0)
+        // .... Parametro 3 [address]: Se define la dirección del master (en este caso, la dirección de la plataforma)
         TREXImplementationAuthority authority = new TREXImplementationAuthority(true, address(0), deployer);
 
+        // Definición de la primera versión
         ITREXImplementationAuthority.Version memory version = ITREXImplementationAuthority.Version({
             major: 1,
             minor: 0,
             patch: 0
         });
         
+        // Asignación de contratos de implementación
         ITREXImplementationAuthority.TREXContracts memory contracts = ITREXImplementationAuthority.TREXContracts({
             tokenImplementation: address(tokenImplementation),
             ctrImplementation: address(ctrImplementation),
@@ -59,17 +66,20 @@ contract DeployTREXFactory is Script {
             mcImplementation: address(mcImplementation)
         });
 
+        // Se establece la versión como activa y vigente
         authority.addAndUseTREXVersion(version, contracts);
         console.log("2. Authority configurado en:", address(authority));
 
-        // 3. Desplegar la IdFactory
+        // 3. Desplegar la IdFactory para gestionar identidades de empresas e inversores (ONCHAINID)
         Identity identityImplementation = new Identity(deployer, true);
         IdAuthority idAuthority = new IdAuthority(address(identityImplementation));
         IdFactory idFactory = new IdFactory(address(idAuthority));
         console.log("3. IdFactory configurado en:", address(idFactory));
 
-        // 4. Desplegar la Factory
+        // 4. Desplegar la FactoryTREX
         TREXFactory factory = new TREXFactory(address(authority), address(idFactory));
+
+        // 5. Asignar la factoryTREX al authority y la IdFactory
         authority.setTREXFactory(address(factory));
         idFactory.addTokenFactory(address(factory));
         
@@ -78,7 +88,5 @@ contract DeployTREXFactory is Script {
         console.log("=========================================");
 
         vm.stopBroadcast();
-
-
     }
 }

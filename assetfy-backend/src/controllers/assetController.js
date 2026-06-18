@@ -5,8 +5,14 @@ import { supabase } from '../config/supabase.config.js';
 import dotenv from 'dotenv';
 dotenv.config();
 
+
+// Controlador para el registro de activos
+// Permite desplegar el contrato del token ERC-3643 mediante FactoryTREX en la blockchain
+// y guardar los datos en Supabase
+
 export const registerAsset = async (req, res) => {
     try {
+        // 1. Definimos las variables necesarias
         const PLATFORM_PK = process.env.PLATFORM_PK;
         const TREX_FACTORY_ADDRESS = process.env.TREX_FACTORY_ADDRESS;
         const platformWallet = new ethers.Wallet(PLATFORM_PK, provider);
@@ -14,6 +20,7 @@ export const registerAsset = async (req, res) => {
 
         const { companyID, assetData } = req.body;
 
+        // 2. Imprimimos en consola los datos del nuevo activo a desplegar
         console.log(`\n${'═'.repeat(60)}`);
         console.log(`  🏗️   REGISTRO DE ACTIVO`);
         console.log(`${'═'.repeat(60)}`);
@@ -24,12 +31,12 @@ export const registerAsset = async (req, res) => {
         console.log(`  🔧  Plataforma: ${PLATFORM_ADDRESS}`);
         console.log(`${'─'.repeat(60)}`);
 
-        // Obtenemos el Smart Account Signer de la empresa y su identidad
+        // Accedemos al contrato STO e Identity con las credenciales (signer) de la empresa
         const { data: companyDB } = await supabase.from('companies').select('identity_address').eq('id', companyID).single();
         const { stoContract, companyWalletAddress } = await getCompanyStoContract(companyID);
         const companyIdentity = companyDB?.identity_address || ethers.ZeroAddress;
 
-        // 1. Instanciamos el TREX Factory
+        // 1. Instanciamos el FactoryTREX
         const factoryArtifact = JSON.parse(fs.readFileSync("./abis/TREXFactory.json", "utf8"));
         const trexFactory = new ethers.Contract(TREX_FACTORY_ADDRESS, factoryArtifact.abi, platformWallet);
 
@@ -189,12 +196,12 @@ export const getAssetInvestments = async (req, res) => {
         if (investorsError) throw new Error(investorsError.message);
 
         const investorMap = new Map(
-            (investorsData ?? []).map(inv => [inv.id, { first_name: inv.first_name, last_name: inv.last_name, address: inv.address }])
+            (investorsData ?? []).map(inv => [inv.id, { first_name: inv.first_name, last_name: inv.last_name, address: inv.address ?? '' }])
         );
 
         const investments = investmentsData.map(inv => ({
             ...inv,
-            investor: investorMap.get(inv.investor_id) ?? { first_name: 'Desconocido', last_name: '', address: '' },
+            investor: investorMap.get(inv.investor_id) ?? { first_name: 'Desconocido', last_name: '' },
         }));
 
         res.json({ success: true, investments });
