@@ -11,12 +11,17 @@ export default function IndexPage() {
     const { projects, loading } = useProjects();
     const { financings } = useFinancings();
 
-    const avgProfitability = projects.length > 0
-        ? projects.reduce((acc, p) => acc + p.profitability, 0) / projects.length
-        : 0;
-
     const availableSupply = financings.reduce((acc, f) => acc + f.available_supply, 0);
     const totalFunds = financings.reduce((acc, f) => acc + f.funds, 0);
+
+    // Rentabilidad media ponderada por el importe total de las financiaciones (amount) de cada proyecto
+    const profitabilityByAsset = new Map(projects.map((p) => [p.id, p.profitability]));
+    const totalAmount = financings.reduce((acc, f) => acc + f.amount, 0);
+    const weightedProfitability = financings.reduce(
+        (acc, f) => acc + f.amount * (profitabilityByAsset.get(f.asset_id) ?? 0),
+        0
+    );
+    const avgProfitability = totalAmount > 0 ? weightedProfitability / totalAmount : 0;
 
     return (
         <DashboardLayout>
