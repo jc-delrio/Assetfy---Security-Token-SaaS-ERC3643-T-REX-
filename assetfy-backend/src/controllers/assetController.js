@@ -5,14 +5,13 @@ import { supabase } from '../config/supabase.config.js';
 import dotenv from 'dotenv';
 dotenv.config();
 
-
 // Controlador para el registro de activos
 // Permite desplegar el contrato del token ERC-3643 mediante FactoryTREX en la blockchain
 // y guardar los datos en Supabase
 
 export const registerAsset = async (req, res) => {
     try {
-        // 1. Definimos las variables necesarias
+        // 1. Obtenemos las direcciones de plataforma y TREX Factory previamente desplegado
         const PLATFORM_PK = process.env.PLATFORM_PK;
         const TREX_FACTORY_ADDRESS = process.env.TREX_FACTORY_ADDRESS;
         const platformWallet = new ethers.Wallet(PLATFORM_PK, provider);
@@ -34,34 +33,38 @@ export const registerAsset = async (req, res) => {
         // Accedemos al contrato STO e Identity con las credenciales (signer) de la empresa
         const { data: companyDB } = await supabase.from('companies').select('identity_address').eq('id', companyID).single();
         const { stoContract, companyWalletAddress } = await getCompanyStoContract(companyID);
-        const companyIdentity = companyDB?.identity_address || ethers.ZeroAddress;
+        const companyIdentity = companyDB?.identity_address || ethers.ZeroAddress; // Si no tiene identidad, se le asigna la direccion cero
 
-        // 1. Instanciamos el FactoryTREX
+        // 1. Instanciamos el FactoryTREX con la firma de la plataforma
         const factoryArtifact = JSON.parse(fs.readFileSync("./abis/TREXFactory.json", "utf8"));
         const trexFactory = new ethers.Contract(TREX_FACTORY_ADDRESS, factoryArtifact.abi, platformWallet);
 
-        // 2. Llamamos a deployTREXSuite
+        // 2. Configuración detalles del token para deployTREXSuite
         const tokenDetails = {
-            owner: companyWalletAddress,
+            owner: companyWalletAddress, // La empresa se define como dueña del token
             name: assetData.name,
             symbol: assetData.symbol,
             decimals: 18,
             irs: ethers.ZeroAddress,
-            ONCHAINID: companyIdentity,
-            irAgents: [companyWalletAddress],
-            tokenAgents: [await stoContract.getAddress()],
+            ONCHAINID: companyIdentity, // Se asocia la identidad de la empresa 
+            irAgents: [companyWalletAddress], // La empresa se establece como agente con autorización para añadir inversores a la lista
+            tokenAgents: [await stoContract.getAddress()], // El contrato STO se vincula al token para que pueda gestionar las operaciones
             complianceModules: [],
             complianceSettings: [],
         };
 
+        // Obtenemos la identidad de la plataforma
         const platformIdentity = await getPlatformIdentity();
 
+        // Asignamos la identidad de la plataforma al claim para permitir su emisión. 
+        // NOTA: En un entorno productivo el claim será un proveedor de IDENTIDAD y validador KYC
         const claimDetails = {
             claimTopics: [1],
             issuers: [platformIdentity],
             issuerClaims: [[1]]
         };
 
+        // Generamos un salt aleatorio basado en el nombre, símbolo y un valor aleatorio de 4 bytes
         const bytes4Random = ethers.randomBytes(4);
         const salt = ethers.solidityPackedKeccak256(["string", "string", "bytes4"], [assetData.name, assetData.symbol, bytes4Random]);
 
@@ -114,6 +117,7 @@ export const registerAsset = async (req, res) => {
     }
 };
 
+// Subir imagen de portada del activo
 export const uploadCoverImage = async (req, res) => {
     try {
         const { assetId } = req.body;
@@ -153,6 +157,7 @@ export const uploadCoverImage = async (req, res) => {
     }
 };
 
+// Obtener las inversiones en un activo
 export const getAssetInvestments = async (req, res) => {
     try {
         const { assetId } = req.query;
@@ -211,6 +216,7 @@ export const getAssetInvestments = async (req, res) => {
     }
 };
 
+// Obtener información de un activo
 export const getAssetInfo = async (req, res) => {
     try {
         const { assetId } = req.body;

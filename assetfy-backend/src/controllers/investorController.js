@@ -3,6 +3,77 @@ import { supabase } from '../config/supabase.config.js';
 import { generateNewKey, getEthersSigner } from '../services/account.service.js';
 import { deployAndSetupIdentity } from '../services/contract-sto.service.js';
 
+// Registro de inversores
+export const registerInvestor = async (req, res) => {
+    try {
+        const { investorData } = req.body;
+        const fullName = `${investorData.first_name} ${investorData.last_name}`;
+
+        console.log(`\n${'═'.repeat(60)}`);
+        console.log(`  🧾  REGISTRO DE INVERSOR`);
+        console.log(`${'═'.repeat(60)}`);
+        console.log(`  👤  Nombre  : ${fullName}`);
+        console.log(`  🆔  ID      : ${investorData.id}`);
+        console.log(`  🌍  País    : ${investorData.country}`);
+        console.log(`${'─'.repeat(60)}`);
+
+        // 1. Crear Wallet Inversor
+        console.log(`  [1/4] 🔑  Generando clave privada (EOA)...`);
+        const eoaPrivateKey = await generateNewKey();
+        console.log(`         ✅  Private Key generada: ${eoaPrivateKey.slice(0, 8)}...${eoaPrivateKey.slice(-6)}`);
+        console.log(`${'─'.repeat(60)}`);
+
+        console.log(`  [2/4] 📬  Derivando dirección de cuenta...`);
+        const investorSigner = await getEthersSigner(eoaPrivateKey);
+        const investorAddress = await investorSigner.getAddress();
+        console.log(`         ✅  Address  : ${investorAddress}`);
+        console.log(`${'─'.repeat(60)}`);
+
+        // 2. Desplegar Identidad ONCHAINID
+        console.log(`  [3/4] 🛡️  Configurando identidad T-REX...`);
+        const identityAddress = await deployAndSetupIdentity(investorAddress);
+        console.log(`         ✅  Identity : ${identityAddress}`);
+        console.log(`${'─'.repeat(60)}`);
+
+        // 3. Guardar en Supabase
+        console.log(`  [4/4] 💾  Guardando inversor en base de datos...`);
+        const encryptedPK = encryptPrivateKey(eoaPrivateKey);
+        const { data, error } = await supabase
+            .from('investors')
+            .insert([{
+                id: investorData.id,
+                first_name: investorData.first_name,
+                last_name: investorData.last_name,
+                dni: investorData.dni,
+                country: investorData.country,
+                address_line: investorData.address_line,
+                address: investorAddress,
+                identity_address: identityAddress,
+                encrypted_pk: encryptedPK,
+                company_id: investorData.company_id
+            }])
+            .select();
+
+        if (error) throw new Error(`Fallo en Supabase: ${error.message}`);
+        console.log(`         ✅  Inversor guardado  — DB ID: ${data[0].id}`);
+        console.log(`${'═'.repeat(60)}`);
+        console.log(`  🎉  REGISTRO COMPLETADO: ${fullName}`);
+        console.log(`      Wallet   : ${investorAddress}`);
+        console.log(`      Identity : ${identityAddress}`);
+        console.log(`${'═'.repeat(60)}\n`);
+
+        res.json({
+            success: true,
+            investorId: data[0].id,
+            identityAddress: identityAddress
+        });
+    } catch (error) {
+        console.error("Error al registrar el inversor:", error);
+        res.status(500).json({ success: false, error: error.message });
+    }
+};
+
+// Actualización de datos del inversor
 export const updateInvestorAccount = async (req, res) => {
     try {
         const { investorId, first_name, last_name } = req.body;
@@ -33,6 +104,7 @@ export const updateInvestorAccount = async (req, res) => {
     }
 };
 
+// Obtener datos de los inversores de una empresa
 export const getInvestorStats = async (req, res) => {
     try {
         const { companyId } = req.query;
@@ -96,6 +168,7 @@ export const getInvestorStats = async (req, res) => {
     }
 };
 
+// Obtener inversiones de un inversor
 export const getInvestorInvestments = async (req, res) => {
     try {
         const { investorId } = req.query;
@@ -150,74 +223,5 @@ export const getInvestorInvestments = async (req, res) => {
     } catch (error) {
         console.error("Error al obtener inversiones del inversor:", error);
         res.status(500).json({ error: error.message });
-    }
-};
-
-export const registerInvestor = async (req, res) => {
-    try {
-        const { investorData } = req.body;
-        const fullName = `${investorData.first_name} ${investorData.last_name}`;
-
-        console.log(`\n${'═'.repeat(60)}`);
-        console.log(`  🧾  REGISTRO DE INVERSOR`);
-        console.log(`${'═'.repeat(60)}`);
-        console.log(`  👤  Nombre  : ${fullName}`);
-        console.log(`  🆔  ID      : ${investorData.id}`);
-        console.log(`  🌍  País    : ${investorData.country}`);
-        console.log(`${'─'.repeat(60)}`);
-
-        // 1. Crear Wallet Inversor
-        console.log(`  [1/4] 🔑  Generando clave privada (EOA)...`);
-        const eoaPrivateKey = await generateNewKey();
-        console.log(`         ✅  Private Key generada: ${eoaPrivateKey.slice(0, 8)}...${eoaPrivateKey.slice(-6)}`);
-        console.log(`${'─'.repeat(60)}`);
-
-        console.log(`  [2/4] 📬  Derivando dirección de cuenta...`);
-        const investorSigner = await getEthersSigner(eoaPrivateKey);
-        const investorAddress = await investorSigner.getAddress();
-        console.log(`         ✅  Address  : ${investorAddress}`);
-        console.log(`${'─'.repeat(60)}`);
-
-        // 2. Desplegar Identidad ONCHAINID (Sovereign)
-        console.log(`  [3/4] 🛡️  Configurando identidad T-REX...`);
-        const identityAddress = await deployAndSetupIdentity(investorAddress);
-        console.log(`         ✅  Identity : ${identityAddress}`);
-        console.log(`${'─'.repeat(60)}`);
-
-        // 3. Guardar en Supabase
-        console.log(`  [4/4] 💾  Guardando inversor en base de datos...`);
-        const encryptedPK = encryptPrivateKey(eoaPrivateKey);
-        const { data, error } = await supabase
-            .from('investors')
-            .insert([{
-                id: investorData.id,
-                first_name: investorData.first_name,
-                last_name: investorData.last_name,
-                dni: investorData.dni,
-                country: investorData.country,
-                address_line: investorData.address_line,
-                address: investorAddress,
-                identity_address: identityAddress,
-                encrypted_pk: encryptedPK,
-                company_id: investorData.company_id
-            }])
-            .select();
-
-        if (error) throw new Error(`Fallo en Supabase: ${error.message}`);
-        console.log(`         ✅  Inversor guardado  — DB ID: ${data[0].id}`);
-        console.log(`${'═'.repeat(60)}`);
-        console.log(`  🎉  REGISTRO COMPLETADO: ${fullName}`);
-        console.log(`      Wallet   : ${investorAddress}`);
-        console.log(`      Identity : ${identityAddress}`);
-        console.log(`${'═'.repeat(60)}\n`);
-
-        res.json({
-            success: true,
-            investorId: data[0].id,
-            identityAddress: identityAddress
-        });
-    } catch (error) {
-        console.error("Error al registrar el inversor:", error);
-        res.status(500).json({ success: false, error: error.message });
     }
 };

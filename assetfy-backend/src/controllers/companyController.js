@@ -11,7 +11,7 @@ dotenv.config();
 // Direccion de la stablecoin Mock EURD en la red sepolia
 const EURD_ADDRESS = process.env.EURD_ADDRESS;
 
-// Controlador para el registro de empresas
+// Registro de empresas
 export const registerCompany = async (req, res) => {
     try {
         const companyData = JSON.parse(req.body.companyData);
@@ -33,12 +33,12 @@ export const registerCompany = async (req, res) => {
         const companyAddress = await companySigner.getAddress();
         console.log(`         ✅  Company Wallet : ${companyAddress}`);
 
-        // 2. Desplegar Identidad ONCHAINID (Sovereign) para la Compañía
+        // 2. Desplegar Identidad ONCHAINID para la empresa
         console.log(`  [3/5] 🛡️  Configurando identidad T-REX de la empresa...`);
         const identityAddress = await deployAndSetupIdentity(companyAddress);
         console.log(`         ✅  Identity : ${identityAddress}`);
 
-        // 3. Desplegar Contrato STO
+        // 3. Desplegar Contrato STO asignando como owner a la plataforma (para funciones administrativas) y la empresa como rol Company (Control Access)
         console.log(`  [4/5] 📜  Desplegando contrato STO...`);
         const platformProvider = new ethers.JsonRpcProvider(process.env.RPC_URL);
         const platformSigner = new ethers.Wallet(process.env.PLATFORM_PK, platformProvider);
@@ -71,7 +71,7 @@ export const registerCompany = async (req, res) => {
             }
         }
 
-        const encryptedPK = encryptPrivateKey(eoaPrivateKey);
+        const encryptedPK = encryptPrivateKey(eoaPrivateKey);  // PrivateKey de empresa se almacena encriptada
         const { data, error } = await supabase
             .from('companies')
             .insert([{

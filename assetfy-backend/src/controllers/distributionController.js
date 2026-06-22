@@ -5,9 +5,8 @@ import { ensureAllowance, paymentTokenAbi } from '../services/contract-sto.servi
 
 import { decodeContractDistributionError } from '../utils/customDistributionErrors.js';
 
-/**
- * Añade una distribución.
- */
+
+// Añade una distribución
 export const addDistribution = async (req, res) => {
     try {
         const { companyId, tokenAddress, investors, distributions } = req.body;
@@ -21,6 +20,7 @@ export const addDistribution = async (req, res) => {
 
         const { companyWalletAddress, distributionContract } = await getCompanyDistributionContract(companyId);
 
+        // Gestionamos los permisos del payment token para que la empresa deposite EURD
         console.log(`  [Allowance] 🧐 Asegurando permiso (allowance) del token de pago...`);
         const totalAmount = distributions.reduce((acc, val) => acc + Number(val), 0);
         const paymentTokenAddress = await distributionContract.paymentToken();
