@@ -1,3 +1,5 @@
+// Contexto de Inversiones
+// Carga las inversiones del usuario autenticado a partir de las financiaciones cargadas
 import { createContext, useState, useEffect, useCallback } from "react";
 import { getInvestmentsByFinancingId } from "@/services/supabase.service";
 import { useFinancings } from "@/hooks/useFinancings";
@@ -12,12 +14,16 @@ export interface InvestmentContextType {
 
 export const InvestmentContext = createContext<InvestmentContextType | undefined>(undefined);
 
+/**
+ * @notice Proveedor que obtiene las inversiones del usuario actual y permite refrescarlas.
+ */
 export function InvestmentProvider({ children }: { children: React.ReactNode }) {
     const { financings } = useFinancings();
     const { user } = useUser();
     const [investments, setInvestments] = useState<Investment[]>([]);
     const [loading, setLoading] = useState(true);
 
+    // @notice Obtiene las inversiones de las financiaciones cargadas y filtra solo las del usuario actual
     const fetchInvestments = useCallback(async () => {
         if (financings.length === 0) {
             setInvestments([]);

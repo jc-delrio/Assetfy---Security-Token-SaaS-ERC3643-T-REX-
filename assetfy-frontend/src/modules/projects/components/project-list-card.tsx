@@ -71,7 +71,7 @@ const ProjectListCard: React.FC<{ project: Project }> = ({ project }) => {
                     </Badge>
                 </div>
 
-                <div className="absolute right-4 top-0 md:top-1.5">
+                <div className="absolute right-4 top-1/2 -translate-y-1/2">
                     {role === "company" ?
                         <ActionFinancingCompanyForm userId={company.id} company={company} project={project} financing={financing!} />
                         :

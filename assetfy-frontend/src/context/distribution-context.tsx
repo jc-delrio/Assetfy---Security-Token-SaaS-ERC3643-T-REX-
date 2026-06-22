@@ -1,3 +1,5 @@
+// Contexto de Distribuciones
+// Carga los reclamos de rendimientos (distribution_claims) del inversor autenticado
 import { createContext, useState, useEffect, useCallback } from "react";
 import { useUser } from "@/hooks/useUser";
 import { getDistributionsByInvestor } from "@/services/supabase.service";
@@ -11,6 +13,9 @@ export interface DistributionContextType {
 
 export const DistributionContext = createContext<DistributionContextType | undefined>(undefined);
 
+/**
+ * @notice Proveedor que obtiene los reclamos de rendimientos del inversor y permite refrescarlos.
+ */
 export function DistributionProvider({ children }: { children: React.ReactNode }) {
     const { investor, company } = useUser();
     const [distributions, setDistributions] = useState<DistributionClaim[]>([]);
@@ -19,6 +24,7 @@ export function DistributionProvider({ children }: { children: React.ReactNode }
     const investorAddress = investor?.address;
     const companyId = company?.id;
 
+    // @notice Obtiene los reclamos del inversor por su wallet (vacío si no hay inversor/empresa)
     const fetchDistributions = useCallback(async () => {
         if (!companyId || !investorAddress) {
             setDistributions([]);

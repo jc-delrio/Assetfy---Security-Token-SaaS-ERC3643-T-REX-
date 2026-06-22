@@ -1,8 +1,12 @@
+// Contexto de Usuario
+// Gestiona la sesión, el rol (empresa/inversor) y los datos del usuario autenticado
+// y los expone al resto de la aplicación
 import { createContext, useState, useEffect, useRef, useCallback } from "react";
 import { getCompany, getInvestor, onAuthStateChange, supabase } from "@/services/supabase.service";
 import type { User } from "@supabase/supabase-js";
 import type { Company } from "@/types/company";
 import type { Investor } from "@/types/investor";
+import { useBrandColor } from "@/hooks/useBrandColor";
 
 type Role = "company" | "investor";
 
@@ -20,6 +24,10 @@ export type UserContextType = {
 
 export const UserContext = createContext<UserContextType | null>(null);
 
+/**
+ * @notice Proveedor que carga la sesión de Supabase y, según el rol, obtiene los datos
+ * de la empresa o del inversor, exponiéndolos junto a funciones para refrescarlos.
+ */
 export function UserProvider({ children }: { children: React.ReactNode }) {
     const [user, setUser] = useState<User | null>(null);
     const [role, setRole] = useState<Role | null>(null);
@@ -30,6 +38,9 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
     const initialized = useRef(false);
     const lastUserProcessed = useRef<string | null | undefined>(undefined);
+
+    // Aplica el color corporativo de la empresa a toda la plataforma
+    useBrandColor(company?.color);
 
     useEffect(() => {
         if (initialized.current) return;
@@ -91,6 +102,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         return () => subscription.unsubscribe();
     }, []);
 
+    // @notice Vuelve a cargar los datos de la empresa (usado tras editar el perfil/portal)
     const refreshCompany = useCallback(async () => {
         if (!user) return;
         try {
@@ -103,6 +115,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         }
     }, [user, role, investor]);
 
+    // @notice Vuelve a cargar los datos del inversor (usado tras actualizar su cuenta)
     const refreshInvestor = useCallback(async () => {
         if (!user || role !== "investor") return;
         try {

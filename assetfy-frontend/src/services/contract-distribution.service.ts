@@ -1,5 +1,9 @@
+// Servicio de Distribuciones
+// Llamadas al backend para repartir beneficios y gestionar su cobro/recuperación
+// (gasless, patrocinado por el Paymaster).
 const API_URL = import.meta.env.VITE_API_URL;
 
+/** @notice Crea un reparto de beneficios entre los inversores indicados de un activo. */
 export const addDistribution = async (companyId: string, tokenAddress: string, investors: string[], distributions: string[]) => {
     try {
         const response = await fetch(`${API_URL}/api/distribution/add`, {
@@ -25,6 +29,7 @@ export const addDistribution = async (companyId: string, tokenAddress: string, i
     }
 }
 
+/** @notice Cobra (retira) los beneficios pendientes del inversor para un activo concreto. */
 export const withdrawDistribution = async (userId: string, token: string) => {
     try {
         const response = await fetch(`${API_URL}/api/distribution/withdraw`, {
@@ -50,6 +55,7 @@ export const withdrawDistribution = async (userId: string, token: string) => {
     }
 }
 
+/** @notice Cobra los beneficios pendientes del inversor en varios activos a la vez. */
 export const withdrawMultipleDistributions = async (userId: string, tokens: string[]) => {
     try {
         const response = await fetch(`${API_URL}/api/distribution/withdrawMultiple`, {
@@ -75,6 +81,7 @@ export const withdrawMultipleDistributions = async (userId: string, tokens: stri
     }
 }
 
+/** @notice Recupera para la empresa los fondos de beneficios caducados (no reclamados). */
 export const reclaimExpiredFunds = async (companyId: string) => {
     try {
         const response = await fetch(`${API_URL}/api/distribution/reclaimExpiredFunds`, {
@@ -100,6 +107,7 @@ export const reclaimExpiredFunds = async (companyId: string) => {
     }
 }
 
+/** @notice Pausa el contrato de distribución de la empresa. */
 export const pauseDistribution = async (companyId: string) => {
     try {
         const response = await fetch(`${API_URL}/api/distribution/pause`, {
@@ -125,6 +133,7 @@ export const pauseDistribution = async (companyId: string) => {
     }
 }
 
+/** @notice Reanuda el contrato de distribución de la empresa. */
 export const unpauseDistribution = async (companyId: string) => {
     try {
         const response = await fetch(`${API_URL}/api/distribution/unpause`, {

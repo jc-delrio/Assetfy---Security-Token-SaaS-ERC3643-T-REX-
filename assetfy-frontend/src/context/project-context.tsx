@@ -1,3 +1,5 @@
+// Contexto de Proyectos
+// Carga y expone los proyectos (assets) de la empresa autenticada
 import { createContext, useState, useEffect, useCallback } from "react";
 import { getProjects } from "@/services/supabase.service";
 import { useUser } from "@/hooks/useUser";
@@ -11,11 +13,15 @@ export type ProjectContextType = {
 
 export const ProjectContext = createContext<ProjectContextType | undefined>(undefined);
 
+/**
+ * @notice Proveedor que obtiene los proyectos de la empresa y permite refrescarlos.
+ */
 export function ProjectProvider({ children }: { children: React.ReactNode }) {
     const { company } = useUser();
     const [projects, setProjects] = useState<Project[]>([]);
     const [loading, setLoading] = useState(true);
 
+    // @notice Obtiene de Supabase los proyectos de la empresa actual
     const fetchProjects = useCallback(async () => {
         if (!company) return;
         setLoading(true);

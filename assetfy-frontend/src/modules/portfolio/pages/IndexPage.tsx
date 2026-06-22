@@ -52,13 +52,17 @@ export default function IndexPage() {
             <div className="flex flex-col gap-6 pb-6">
                 <PortfolioHeader projects={investedProjects} investments={userInvestments} financings={financings} />
 
-                <div className="md:col-span-6 col-span-12 flex md:justify-end">
-                    <Button focusColor={company?.color} onClick={handleWithdrawMultiple} disabled={totalClaimable <= 0}>
-                        Reclamar Todo: {formatCurrency(totalClaimable)}
-                    </Button>
-                </div>
-
-                <PortfolioList projects={investedProjects} financings={financings} investments={userInvestments} loading={loading} />
+                <PortfolioList
+                    projects={investedProjects}
+                    financings={financings}
+                    investments={userInvestments}
+                    loading={loading}
+                    actions={
+                        <Button focusColor={company?.color} onClick={handleWithdrawMultiple} disabled={totalClaimable <= 0}>
+                            Reclamar Todo: {formatCurrency(totalClaimable)}
+                        </Button>
+                    }
+                />
             </div>
         </DashboardLayout>
     )
