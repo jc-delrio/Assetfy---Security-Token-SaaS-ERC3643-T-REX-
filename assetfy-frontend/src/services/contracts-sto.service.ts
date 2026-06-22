@@ -1,6 +1,10 @@
+// Servicio STO
+// Llamadas al backend para registro (empresa/activo/inversor) y operaciones de financiación
+// (start/pause/complete/cancel/end/invest) sobre los contratos en blockchain.
 const API_URL = import.meta.env.VITE_API_URL;
 
 // *** Company Register ***
+/** @notice Registra una empresa en el backend (despliega wallet, identidad y contrato STO). */
 export const registerCompany = async (companyData: any, logo?: File | null) => {
     try {
         const formData = new FormData();
@@ -28,6 +32,7 @@ export const registerCompany = async (companyData: any, logo?: File | null) => {
 }
 
 // *** Asset Register ***
+/** @notice Registra un activo en el backend (despliega el token ERC-3643 vía TREX Factory). */
 export const registerAsset = async (companyID: string, assetData: any) => {
     try {
         const response = await fetch(`${API_URL}/api/assets/register`, {
@@ -54,6 +59,7 @@ export const registerAsset = async (companyID: string, assetData: any) => {
 }
 
 // *** STO Contract ***
+/** @notice Inicia una ronda de financiación (precio, supply y límites de inversión) en el contrato STO. */
 export const startFinancing = async (companyId: string, tokenAddress: string, amount: number, price: number, supply: number, minInvestment: number, maxInvestment: number, allowRejects: boolean) => {
     try {
         console.log("Token Address: ", tokenAddress, "Amount: ", amount, "Price: ", price, "Supply: ", supply, "Min Investment: ", minInvestment, "Max Investment: ", maxInvestment, "Allow Rejects: ", allowRejects);
@@ -80,6 +86,7 @@ export const startFinancing = async (companyId: string, tokenAddress: string, am
     }
 }
 
+/** @notice Completa la financiación: acuña los tokens a los inversores y transfiere los fondos a la empresa. */
 export const completeFinancing = async (companyId: string, tokenAddress: string) => {
     try {
         const response = await fetch(`${API_URL}/api/sto/complete`, {
@@ -104,6 +111,7 @@ export const completeFinancing = async (companyId: string, tokenAddress: string)
     }
 }
 
+/** @notice Cancela la financiación y reembolsa a los inversores. */
 export const cancelFinancing = async (companyId: string, tokenAddress: string) => {
     try {
         const response = await fetch(`${API_URL}/api/sto/cancel`, {
@@ -128,6 +136,7 @@ export const cancelFinancing = async (companyId: string, tokenAddress: string) =
     }
 }
 
+/** @notice Finaliza la financiación, impidiendo futuras rondas para ese activo. */
 export const endFinancing = async (companyId: string, tokenAddress: string) => {
     try {
         const response = await fetch(`${API_URL}/api/sto/end`, {
@@ -152,6 +161,7 @@ export const endFinancing = async (companyId: string, tokenAddress: string) => {
     }
 }
 
+/** @notice Pausa temporalmente la financiación (impide nuevas inversiones). */
 export const pauseFinancing = async (companyId: string, tokenAddress: string) => {
     try {
         const response = await fetch(`${API_URL}/api/sto/pause`, {
@@ -176,6 +186,7 @@ export const pauseFinancing = async (companyId: string, tokenAddress: string) =>
     }
 }
 
+/** @notice Reanuda una financiación previamente pausada. */
 export const unpauseFinancing = async (companyId: string, tokenAddress: string) => {
     try {
         const response = await fetch(`${API_URL}/api/sto/unpause`, {
@@ -200,6 +211,7 @@ export const unpauseFinancing = async (companyId: string, tokenAddress: string) 
     }
 }
 
+/** @notice Ejecuta una inversión del inversor en una financiación (verifica identidad y permisos en el backend). */
 export const invest = async (companyId: string, userId: string, tokenAddress: string, amount: number, price: number) => {
     try {
         const response = await fetch(`${API_URL}/api/sto/invest`, {
@@ -231,6 +243,7 @@ export const invest = async (companyId: string, userId: string, tokenAddress: st
 }
 
 // *** Investor Account Update ***
+/** @notice Actualiza el nombre y apellidos del inversor a través del backend. */
 export const updateInvestorAccount = async (investorId: string, first_name: string, last_name: string) => {
     const response = await fetch(`${API_URL}/api/investor/account`, {
         method: 'PUT',
@@ -250,6 +263,7 @@ export const updateInvestorAccount = async (investorId: string, first_name: stri
 }
 
 // *** Investor Register ***
+/** @notice Registra un inversor en el backend (despliega wallet e identidad con claim KYC). */
 export const registerInvestor = async (investorData: any) => {
     try {
         const response = await fetch(`${API_URL}/api/investor/register`, {
@@ -275,6 +289,7 @@ export const registerInvestor = async (investorData: any) => {
 }
 
 // *** Investor Investments ***
+/** @notice Inversión de un inversor con los datos básicos del activo asociado. */
 export type InvestorInvestment = {
     id: string;
     financing_id: string;
@@ -287,6 +302,7 @@ export type InvestorInvestment = {
     };
 };
 
+/** @notice Obtiene del backend las inversiones de un inversor con el nombre/símbolo del activo. */
 export const getInvestorInvestments = async (investorId: string): Promise<InvestorInvestment[]> => {
     const response = await fetch(`${API_URL}/api/investor/investments?investorId=${investorId}`);
 
@@ -308,6 +324,7 @@ export type InvestorStatsResponse = {
     totalDistributions: number;
 };
 
+/** @notice Obtiene del backend las estadísticas de inversores de la empresa (invertido, tokens y beneficios). */
 export const getInvestorStats = async (companyId: string): Promise<InvestorStatsResponse> => {
     const response = await fetch(`${API_URL}/api/investor/stats?companyId=${companyId}`);
 

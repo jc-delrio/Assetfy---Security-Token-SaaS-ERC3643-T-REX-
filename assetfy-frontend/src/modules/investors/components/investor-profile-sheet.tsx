@@ -15,6 +15,9 @@ import { regionMap } from "@/utils/region-map";
 import { investorStatusMap } from "../utils/investor-status";
 import { formatCurrency, formatNumber } from "@/utils/format-number";
 import { getInvestorInvestments, type InvestorInvestment } from "@/services/contracts-sto.service";
+import { getDistributionsByInvestor } from "@/services/supabase.service";
+import type { DistributionClaim } from "@/types/distribution";
+import { useProjects } from "@/hooks/useProjects";
 
 type InvestorProfileSheetProps = {
     investor: Investor | null;
@@ -31,22 +34,60 @@ export default function InvestorProfileSheet({
     open,
     onOpenChange,
 }: InvestorProfileSheetProps) {
+    const { projects } = useProjects();
     const [investments, setInvestments] = useState<InvestorInvestment[]>([]);
-    const [loadingInvestments, setLoadingInvestments] = useState(false);
+    const [yields, setYields] = useState<DistributionClaim[]>([]);
+    const [loadingHistory, setLoadingHistory] = useState(false);
 
     useEffect(() => {
         if (!open || !investor) {
             setInvestments([]);
+            setYields([]);
             return;
         }
-        setLoadingInvestments(true);
-        getInvestorInvestments(investor.id)
-            .then(setInvestments)
+        setLoadingHistory(true);
+        Promise.all([
+            getInvestorInvestments(investor.id).catch(() => [] as InvestorInvestment[]),
+            investor.address
+                ? getDistributionsByInvestor(investor.address).catch(() => [] as DistributionClaim[])
+                : Promise.resolve([] as DistributionClaim[]),
+        ])
+            .then(([invs, claims]) => {
+                setInvestments(invs);
+                setYields(claims);
+            })
             .catch(console.error)
-            .finally(() => setLoadingInvestments(false));
+            .finally(() => setLoadingHistory(false));
     }, [open, investor?.id]);
 
     if (!investor) return null;
+
+    const projectMap = new Map(projects.map((p) => [p.id, p]));
+
+    type HistoryEntry =
+        | { kind: "investment"; id: string; date: Date; investment: InvestorInvestment }
+        | { kind: "yield"; id: string; date: Date; amount: number; status: string; assetName: string; assetSymbol: string };
+
+    const historyItems: HistoryEntry[] = [
+        ...investments.map((inv) => ({
+            kind: "investment" as const,
+            id: inv.id,
+            date: new Date(inv.created_at),
+            investment: inv,
+        })),
+        ...yields.map((claim) => {
+            const proj = claim.distribution ? projectMap.get(claim.distribution.asset_id) : undefined;
+            return {
+                kind: "yield" as const,
+                id: claim.id,
+                date: new Date(claim.distribution?.created_at ?? claim.created_at),
+                amount: claim.amount,
+                status: claim.status,
+                assetName: proj?.name ?? "Proyecto",
+                assetSymbol: proj?.symbol ?? "",
+            };
+        }),
+    ].sort((a, b) => b.date.getTime() - a.date.getTime());
 
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
@@ -118,35 +159,51 @@ export default function InvestorProfileSheet({
 
                         <Separator />
 
-                        {/* Historial inversiones */}
+                        {/* Historial */}
                         <div className="flex flex-col gap-3">
-                            <p className="text-sm font-medium">Historial de inversiones</p>
+                            <p className="text-sm font-medium">Historial</p>
 
-                            {loadingInvestments ? (
+                            {loadingHistory ? (
                                 <p className="text-sm text-neutral-400 text-center py-4">Cargando...</p>
-                            ) : investments.length === 0 ? (
+                            ) : historyItems.length === 0 ? (
                                 <div className="flex flex-col items-center justify-center py-8 text-center">
                                     <Receipt size={32} strokeWidth={1} className="text-neutral-300 mb-2" />
-                                    <p className="text-neutral-500 font-medium text-sm">Sin inversiones</p>
-                                    <p className="text-neutral-400 text-xs mt-1">Este inversor aún no ha realizado inversiones</p>
+                                    <p className="text-neutral-500 font-medium text-sm">Sin movimientos</p>
+                                    <p className="text-neutral-400 text-xs mt-1">Este inversor aún no tiene inversiones ni rendimientos</p>
                                 </div>
                             ) : (
                                 <div className="flex flex-col gap-2">
-                                    {investments.map((inv) => {
-                                        const d = new Date(inv.created_at);
-                                        const dateStr = `${d.getDate()} ${d.toLocaleDateString("es-ES", { month: "long" })} ${d.getFullYear()}`;
-                                        return (
-                                            <div key={inv.id} className="flex flex-col gap-1.5 rounded-lg border p-3">
-                                                <div className="flex items-center justify-between">
+                                    {historyItems.map((item) => {
+                                        const dateStr = `${item.date.getDate()} ${item.date.toLocaleDateString("es-ES", { month: "long" })} ${item.date.getFullYear()}`;
+                                        if (item.kind === "investment") {
+                                            const inv = item.investment;
+                                            return (
+                                                <div key={item.id} className="flex flex-col gap-1.5 rounded-lg border p-3">
+                                                    <div className="flex items-center justify-between">
+                                                        <span className="text-xs px-2 py-0.5 rounded-md border bg-blue-50/80 border-blue-100 text-blue-700">Inversión</span>
+                                                        <p className="text-xs text-neutral-400">{dateStr}</p>
+                                                    </div>
                                                     <p className="font-medium text-sm">{inv.asset.name}</p>
+                                                    <div className="flex gap-4 text-xs text-neutral-500">
+                                                        <p>Precio: <span className="font-medium text-neutral-700">{formatCurrency(inv.price)}</span></p>
+                                                        <p>Tokens: <span className="font-medium text-neutral-700">{formatNumber(inv.amount)} #{inv.asset.symbol}</span></p>
+                                                    </div>
+                                                    <div className="text-xs">
+                                                        <p className="text-neutral-500">Total: <span className="font-medium text-neutral-700">{formatCurrency(inv.amount * inv.price)}</span></p>
+                                                    </div>
+                                                </div>
+                                            );
+                                        }
+                                        return (
+                                            <div key={item.id} className="flex flex-col gap-1.5 rounded-lg border p-3">
+                                                <div className="flex items-center justify-between">
+                                                    <span className="text-xs px-2 py-0.5 rounded-md border bg-green-50/80 border-green-100 text-green-700">Beneficio</span>
                                                     <p className="text-xs text-neutral-400">{dateStr}</p>
                                                 </div>
-                                                <div className="flex gap-4 text-xs text-neutral-500">
-                                                    <p>Precio: <span className="font-medium text-neutral-700">{formatCurrency(inv.price)}</span></p>
-                                                    <p>Tokens: <span className="font-medium text-neutral-700">{formatNumber(inv.amount)} #{inv.asset.symbol}</span></p>
-                                                </div>
-                                                <div className="text-xs">
-                                                    <p className="text-neutral-500">Total: <span className="font-medium text-neutral-700">{formatCurrency(inv.amount * inv.price)}</span></p>
+                                                <p className="font-medium text-sm">{item.assetName}{item.assetSymbol && <span className="font-normal text-neutral-500"> · #{item.assetSymbol}</span>}</p>
+                                                <div className="flex items-center justify-between text-xs">
+                                                    <p className="text-neutral-500">{item.status === "withdrawn" ? "Cobrado" : "Pendiente"}</p>
+                                                    <p className="font-medium text-neutral-700">{formatCurrency(item.amount)}</p>
                                                 </div>
                                             </div>
                                         );

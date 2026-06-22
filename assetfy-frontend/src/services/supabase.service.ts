@@ -1,3 +1,6 @@
+// Servicio de Supabase
+// Cliente de Supabase y funciones de acceso a Auth, base de datos y Storage.
+// Es la capa de datos del frontend; usa la anon key (sujeta a las políticas RLS).
 import { createClient } from '@supabase/supabase-js'
 import type { Financing } from "@/types/financing";
 import type { User } from "@supabase/supabase-js";
@@ -13,6 +16,7 @@ import type { Investment } from '@/types/investment';
 import type { Distribution, DistributionClaim } from '@/types/distribution';
 import type { Portal } from '@/types/portal';
 
+/** @notice Registra una cuenta de empresa en Supabase Auth guardando su rol en los metadatos. */
 export const signUpUser = async (email: string, password: string, role: string) => {
     try {
         const { data, error } = await supabase.auth.signUp({
@@ -31,6 +35,7 @@ export const signUpUser = async (email: string, password: string, role: string) 
     }
 }
 
+/** @notice Inicia sesión con email y contraseña. */
 export const signInUser = async (email: string, password: string) => {
     try {
         const { data, error } = await supabase.auth.signInWithPassword({
@@ -44,6 +49,7 @@ export const signInUser = async (email: string, password: string) => {
     }
 }
 
+/** @notice Cierra la sesión del usuario actual. */
 export const signOut = async () => {
     try {
         const { error } = await supabase.auth.signOut();
@@ -54,18 +60,21 @@ export const signOut = async () => {
     }
 }
 
+/** @notice Devuelve el usuario autenticado o lanza error si no hay sesión. */
 export const getUser = async (): Promise<User> => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error("No hay usuario autenticado");
     return user;
 }
 
+/** @notice Suscribe un callback a los cambios de sesión (login/logout) de Supabase. */
 export const onAuthStateChange = (callback: (user: User | null, event: string) => void) => {
     return supabase.auth.onAuthStateChange((event, session) => {
         callback(session?.user ?? null, event);
     });
 };
 
+/** @notice Obtiene todos los proyectos (assets) de una empresa. */
 export const getProjects = async (companyId: string): Promise<Project[]> => {
     const { data, error } = await supabase
         .from("assets")
@@ -77,6 +86,7 @@ export const getProjects = async (companyId: string): Promise<Project[]> => {
     return data as Project[];
 };
 
+/** @notice Registra una cuenta de inversor en Supabase Auth guardando su rol en los metadatos. */
 export const signUpInvestor = async (email: string, password: string, role: string) => {
     try {
         const { data, error } = await supabase.auth.signUp({
@@ -95,6 +105,7 @@ export const signUpInvestor = async (email: string, password: string, role: stri
     }
 }
 
+/** @notice Obtiene los datos de una empresa por su id. */
 export const getCompany = async (userId: string): Promise<Company> => {
     try {
         const { data, error } = await supabase
@@ -111,6 +122,7 @@ export const getCompany = async (userId: string): Promise<Company> => {
     }
 }
 
+/** @notice Obtiene los datos públicos de una empresa por su slug de portal. */
 export const getCompanyByPortal = async (portal: string): Promise<Company> => {
     try {
         const { data, error } = await supabase
@@ -127,6 +139,7 @@ export const getCompanyByPortal = async (portal: string): Promise<Company> => {
     }
 }
 
+/** @notice Obtiene un inversor por su id (null si no existe). */
 export const getInvestor = async (userId: string): Promise<Investor | null> => {
     const { data, error } = await supabase
         .from("investors")
@@ -138,6 +151,7 @@ export const getInvestor = async (userId: string): Promise<Investor | null> => {
     return data as Investor | null;
 }
 
+/** @notice Obtiene los inversores de la empresa autenticada, ordenados por fecha de alta. */
 export const getInvestors = async (): Promise<Investor[]> => {
     const user = await getUser();
 
@@ -152,6 +166,7 @@ export const getInvestors = async (): Promise<Investor[]> => {
     return data as Investor[];
 };
 
+/** @notice Obtiene las financiaciones asociadas a un conjunto de proyectos. */
 export const getFinancings = async (projectIds: string[]): Promise<Financing[]> => {
     const { data, error } = await supabase
         .from("financings")
@@ -162,6 +177,7 @@ export const getFinancings = async (projectIds: string[]): Promise<Financing[]> 
     return data as Financing[];
 };
 
+/** @notice Obtiene las inversiones de un inversor concreto. */
 export const getInvestmentsByInvestorId = async (investorId: string): Promise<Investment[]> => {
     const { data, error } = await supabase
         .from("investments")
@@ -172,6 +188,7 @@ export const getInvestmentsByInvestorId = async (investorId: string): Promise<In
     return data as Investment[];
 };
 
+/** @notice Obtiene las inversiones asociadas a un conjunto de financiaciones. */
 export const getInvestmentsByFinancingId = async (financingId: string[]): Promise<Investment[]> => {
     const { data, error } = await supabase
         .from("investments")
@@ -182,6 +199,7 @@ export const getInvestmentsByFinancingId = async (financingId: string[]): Promis
     return data as Investment[];
 };
 
+/** @notice Obtiene los reclamos de rendimientos (pendientes y cobrados) de un inversor por su wallet. */
 export const getDistributionsByInvestor = async (investorAddress: string): Promise<DistributionClaim[]> => {
     const { data, error } = await supabase
         .from("distribution_claims")
@@ -193,6 +211,7 @@ export const getDistributionsByInvestor = async (investorAddress: string): Promi
     return data as DistributionClaim[];
 };
 
+/** @notice Obtiene las distribuciones (repartos de beneficios) de un proyecto, ordenadas por fecha. */
 export const getDistributionsByAsset = async (assetId: string): Promise<Distribution[]> => {
     const { data, error } = await supabase
         .from("distributions")
@@ -204,6 +223,7 @@ export const getDistributionsByAsset = async (assetId: string): Promise<Distribu
     return data as Distribution[];
 };
 
+/** @notice Actualiza el portal de la empresa (slug, color y logo), subiendo el logo a Storage si se aporta. */
 export const updatePortal = async (portalData: Portal, logoFile?: File | null) => {
     const user = await getUser();
 
@@ -238,6 +258,7 @@ export const updatePortal = async (portalData: Portal, logoFile?: File | null) =
     return data;
 };
 
+/** @notice Comprueba si un slug de portal está libre (no usado por otra empresa). */
 export const checkPortalSlug = async (portal: string, companyId: string): Promise<boolean> => {
     const { data, error } = await supabase
         .from("companies")
@@ -250,6 +271,7 @@ export const checkPortalSlug = async (portal: string, companyId: string): Promis
     return data === null;
 };
 
+/** @notice Obtiene los proyectos de una empresa, opcionalmente filtrados por estado. */
 export const getProjectsByCompanyId = async (companyId: string, statusFilter?: string[]): Promise<Project[]> => {
     let query = supabase
         .from("assets")
@@ -266,6 +288,7 @@ export const getProjectsByCompanyId = async (companyId: string, statusFilter?: s
     return data as Project[];
 };
 
+/** @notice Actualiza campos editables de un proyecto (nombre y/o descripción). */
 export const updateAsset = async (assetId: string, fields: { name?: string; description?: string }) => {
     const { error } = await supabase
         .from("assets")
@@ -275,6 +298,7 @@ export const updateAsset = async (assetId: string, fields: { name?: string; desc
     if (error) throw new Error(error.message);
 };
 
+/** @notice Actualiza el nombre de la empresa. */
 export const updateCompanyAccount = async (companyId: string, name: string) => {
     const { error } = await supabase
         .from("companies")
@@ -284,18 +308,21 @@ export const updateCompanyAccount = async (companyId: string, name: string) => {
     if (error) throw new Error(error.message);
 };
 
+/** @notice Actualiza el email de la cuenta autenticada. */
 export const updateUserEmail = async (email: string) => {
     const { data, error } = await supabase.auth.updateUser({ email });
     if (error) throw new Error(error.message);
     return data;
 };
 
+/** @notice Actualiza la contraseña de la cuenta autenticada. */
 export const updateUserPassword = async (password: string) => {
     const { data, error } = await supabase.auth.updateUser({ password });
     if (error) throw new Error(error.message);
     return data;
 };
 
+/** @notice Obtiene las inversiones de un proyecto a través del backend (evita las restricciones RLS). */
 export const getInvestmentsByAssetId = async (assetId: string): Promise<Investment[]> => {
     const response = await fetch(`${import.meta.env.VITE_API_URL}/api/assets/investments?assetId=${assetId}`);
 

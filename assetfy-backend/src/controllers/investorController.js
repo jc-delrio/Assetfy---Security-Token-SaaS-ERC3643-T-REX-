@@ -41,6 +41,15 @@ export const getInvestorStats = async (req, res) => {
             return res.status(400).json({ error: "companyId es obligatorio" });
         }
 
+        // Total de beneficios entregados: suma de total_amount de todas las distribuciones de la empresa
+        const { data: companyDistributions, error: distError } = await supabase
+            .from('distributions')
+            .select('total_amount')
+            .eq('company_id', companyId);
+
+        if (distError) throw new Error(distError.message);
+        const totalDistributions = (companyDistributions ?? []).reduce((sum, d) => sum + (d.total_amount || 0), 0);
+
         // 1. Obtener inversores de la empresa
         const { data: investors, error: investorsError } = await supabase
             .from('investors')
@@ -49,7 +58,7 @@ export const getInvestorStats = async (req, res) => {
 
         if (investorsError) throw new Error(investorsError.message);
         if (!investors || investors.length === 0) {
-            return res.json({ success: true, stats: {} });
+            return res.json({ success: true, stats: {}, totalTokensMinted: 0, totalDistributions });
         }
 
         const investorIds = investors.map(i => i.id);
@@ -77,25 +86,6 @@ export const getInvestorStats = async (req, res) => {
         }
         for (const id of Object.keys(stats)) {
             stats[id].investmentCount = financingIdSets[id].size;
-        }
-
-        // 4. Obtener total de beneficios repartidos en todos los proyectos de la empresa
-        const { data: companyAssets, error: assetsError } = await supabase
-            .from('assets')
-            .select('id')
-            .eq('company_id', companyId);
-
-        let totalDistributions = 0;
-        if (!assetsError && companyAssets && companyAssets.length > 0) {
-            const assetIds = companyAssets.map(a => a.id);
-            const { data: distributions, error: distError } = await supabase
-                .from('distributions')
-                .select('total_amount')
-                .in('asset_id', assetIds);
-
-            if (!distError && distributions) {
-                totalDistributions = distributions.reduce((sum, d) => sum + (d.total_amount || 0), 0);
-            }
         }
 
         res.json({ success: true, stats, totalTokensMinted, totalDistributions });

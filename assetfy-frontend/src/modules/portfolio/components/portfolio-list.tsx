@@ -8,7 +8,7 @@ import {
     SelectTrigger,
     SelectValue
 } from "@/components/ui/select"
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import PageNavTools from "@/components/navigation/page-nav-tools";
 import type { Project } from "@/types/project";
 import type { Financing } from "@/types/financing";
@@ -19,9 +19,10 @@ type PortfolioListProps = {
     financings: Financing[];
     investments: Investment[];
     loading: boolean;
+    actions?: ReactNode;
 };
 
-export default function PortfolioList({ projects, financings, investments, loading }: PortfolioListProps) {
+export default function PortfolioList({ projects, financings, investments, loading, actions }: PortfolioListProps) {
     const [statusFilter, setStatusFilter] = useState("all");
     const [typeFilter, setTypeFilter] = useState("all");
 
@@ -84,6 +85,8 @@ export default function PortfolioList({ projects, financings, investments, loadi
                         </SelectGroup>
                     </SelectContent>
                 </Select>
+
+                {actions}
 
             </PageNavTools>
 
