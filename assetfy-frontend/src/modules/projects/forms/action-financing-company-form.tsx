@@ -180,7 +180,7 @@ export function ActionFinancingCompanyForm({ userId, company, project, financing
                     </Link>
 
                     {/* Sharing */}
-                    {["active", "financing", "completed"].includes(project.status) ? (
+                    {["active", "completed"].includes(project.status) ? (
                         <Link to={`/projects/${project.id}/distribution`}>
                             <DropdownMenuItem>
                                 <ChartPie />
