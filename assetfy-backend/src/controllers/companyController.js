@@ -51,7 +51,14 @@ export const registerCompany = async (req, res) => {
         const stoAddress = await stoContract.getAddress();
         console.log(`         ✅  STO desplegado  : ${stoAddress}`);
 
-        // 4. Guardar en Supabase
+        // 4. Desplegar Contrato Distribution 
+        console.log(`  [4/5] 📜  Desplegando contrato Distribution...`);
+        const distributionContract = await factory.deploy(platformSigner.address, companyAddress, EURD_ADDRESS, { gasLimit: 6000000 });
+        await distributionContract.waitForDeployment();
+        const distributionAddress = await distributionContract.getAddress();
+        console.log(`         ✅  Distribution desplegado  : ${distributionAddress}`);
+
+        // 5. Guardar en Supabase
         console.log(`  [5/5] 💾  Guardando en base de datos...`);
         let logoUrl = null;
         if (logoFile) {
@@ -87,7 +94,8 @@ export const registerCompany = async (req, res) => {
                 wallet: companyAddress,
                 identity_address: identityAddress,
                 encrypted_pk: encryptedPK,
-                sto_address: stoAddress
+                sto_address: stoAddress,
+                distribution_address: distributionAddress
             }])
             .select();
 
@@ -98,6 +106,7 @@ export const registerCompany = async (req, res) => {
         console.log(`      Wallet   : ${companyAddress}`);
         console.log(`      Identity : ${identityAddress}`);
         console.log(`      STO      : ${stoAddress}`);
+        console.log(`      Distribution : ${distributionAddress}`);
         console.log(`${'═'.repeat(60)}\n`);
 
         res.json({
