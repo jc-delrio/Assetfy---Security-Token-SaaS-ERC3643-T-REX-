@@ -164,18 +164,40 @@ export async function deployAndSetupIdentity(investorAddress) {
     console.log(`  [Identity] 🏗️  Desplegando contrato ONCHAINID para ${investorAddress}...`);
 
     const platformWallet = new ethers.Wallet(process.env.PLATFORM_PK, provider);
-    const formattedBytecode = identityBytecode.startsWith('0x') ? identityBytecode : `0x${identityBytecode}`;
-    const identityFactory = new ethers.ContractFactory(identityAbi, formattedBytecode, platformWallet);
 
     try {
-        // 1. Desplegar
-        console.log(`  [Identity] 🚀 Enviando tx de despliegue...`);
-        const identityContract = await identityFactory.deploy(platformWallet.address, false, { gasLimit: 5000000 });
-        await identityContract.waitForDeployment();
-        const identityAddress = await identityContract.getAddress();
-        console.log(`  [Identity] ✅ Nuevo contrato en: ${identityAddress}`);
+        // 1. Obtener la IdFactory desde el TREXFactory
+        console.log(`  [Identity] 🔍 Obteniendo IdFactory desde TREXFactory...`);
+        const trexFactoryAbi = ["function getIdFactory() external view returns (address)"];
+        const trexFactoryContract = new ethers.Contract(process.env.TREX_FACTORY_ADDRESS, trexFactoryAbi, platformWallet);
+        const idFactoryAddress = await trexFactoryContract.getIdFactory();
+        console.log(`  [Identity] 🏭 IdFactory encontrada en: ${idFactoryAddress}`);
 
-        // 2. Inyectar Claim de KYC
+        // 2. Desplegar el IdentityProxy a través de la IdFactory
+        const idFactoryAbi = [
+            "function createIdentityWithManagementKeys(address _wallet, string memory _salt, bytes32[] memory _managementKeys) external returns (address)",
+            "function getIdentity(address _wallet) external view returns (address)"
+        ];
+        const idFactoryContract = new ethers.Contract(idFactoryAddress, idFactoryAbi, platformWallet);
+
+        console.log(`  [Identity] 🚀 Enviando tx createIdentityWithManagementKeys via IdFactory...`);
+        const platformKey = ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(["address"], [platformWallet.address]));
+        const salt = investorAddress.toLowerCase();
+
+        const txDeploy = await idFactoryContract.createIdentityWithManagementKeys(
+            investorAddress,
+            salt,
+            [platformKey],
+            { gasLimit: 800000 }
+        );
+        await txDeploy.wait();
+
+        const identityAddress = await idFactoryContract.getIdentity(investorAddress);
+        console.log(`  [Identity] ✅ Nuevo contrato Proxy en: ${identityAddress}`);
+
+        const identityContract = new ethers.Contract(identityAddress, identityAbi, platformWallet);
+
+        // 3. Inyectar Claim de KYC
         console.log(`  [Identity] 🖋️  Generando hash de Claim...`);
         const claimTopic = 1;
         const claimData = ethers.keccak256(ethers.toUtf8Bytes("VERIFIED_BY_PLATFORM"));
@@ -188,7 +210,7 @@ export async function deployAndSetupIdentity(investorAddress) {
         await txClaim.wait();
         console.log(`  [Identity] ✅ Claim de KYC añadido.`);
 
-        // 3. Añadir al INVERSOR como MANAGEMENT KEY
+        // 4. Añadir al INVERSOR como MANAGEMENT KEY
         console.log(`  [Identity] 🔑 Calculando investorKey para ${investorAddress}...`);
         const investorKey = ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(["address"], [investorAddress]));
 

@@ -24,22 +24,22 @@ export const registerCompany = async (req, res) => {
         console.log(`  🆔  ID      : ${companyData.id}`);
 
         // 1. Crear Wallet Empresa
-        console.log(`  [1/5] 🔑  Generando clave privada (EOA)...`);
+        console.log(`  [1/6] 🔑  Generando clave privada (EOA)...`);
         const eoaPrivateKey = await generateNewKey();
         console.log(`         ✅  Private Key generada.`);
 
-        console.log(`  [2/5] 📬  Derivando dirección de cuenta...`);
+        console.log(`  [2/6] 📬  Derivando dirección de cuenta...`);
         const companySigner = await getEthersSigner(eoaPrivateKey);
         const companyAddress = await companySigner.getAddress();
         console.log(`         ✅  Company Wallet : ${companyAddress}`);
 
-        // 2. Desplegar Identidad ONCHAINID para la empresa
-        console.log(`  [3/5] 🛡️  Configurando identidad T-REX de la empresa...`);
+        // 3. Desplegar Identidad ONCHAINID para la empresa
+        console.log(`  [3/6] 🛡️  Configurando identidad T-REX de la empresa...`);
         const identityAddress = await deployAndSetupIdentity(companyAddress);
         console.log(`         ✅  Identity : ${identityAddress}`);
 
-        // 3. Desplegar Contrato STO asignando como owner a la plataforma (para funciones administrativas) y la empresa como rol Company (Control Access)
-        console.log(`  [4/5] 📜  Desplegando contrato STO...`);
+        // 4. Desplegar Contrato STO asignando como owner a la plataforma (para funciones administrativas) y la empresa como rol Company (Control Access)
+        console.log(`  [4/6] 📜  Desplegando contrato STO...`);
         const platformProvider = new ethers.JsonRpcProvider(process.env.RPC_URL);
         const platformSigner = new ethers.Wallet(process.env.PLATFORM_PK, platformProvider);
         const artifactJson = fs.readFileSync("./abis/CompanySTO.json", "utf8");
@@ -51,15 +51,15 @@ export const registerCompany = async (req, res) => {
         const stoAddress = await stoContract.getAddress();
         console.log(`         ✅  STO desplegado  : ${stoAddress}`);
 
-        // 4. Desplegar Contrato Distribution 
-        console.log(`  [4/5] 📜  Desplegando contrato Distribution...`);
+        // 5. Desplegar Contrato Distribution 
+        console.log(`  [5/6] 📜  Desplegando contrato Distribution...`);
         const distributionContract = await factory.deploy(platformSigner.address, companyAddress, EURD_ADDRESS, { gasLimit: 6000000 });
         await distributionContract.waitForDeployment();
         const distributionAddress = await distributionContract.getAddress();
         console.log(`         ✅  Distribution desplegado  : ${distributionAddress}`);
 
-        // 5. Guardar en Supabase
-        console.log(`  [5/5] 💾  Guardando en base de datos...`);
+        // 6. Guardar en Supabase
+        console.log(`  [6/6] 💾  Guardando en base de datos...`);
         let logoUrl = null;
         if (logoFile) {
             const fileName = `${companyData.id}-logo`;
@@ -114,7 +114,8 @@ export const registerCompany = async (req, res) => {
             companyId: data[0].id,
             companyWallet: companyAddress,
             identityAddress: identityAddress,
-            stoAddress: stoAddress
+            stoAddress: stoAddress,
+            distributionAddress: distributionAddress
         });
 
     } catch (error) {
