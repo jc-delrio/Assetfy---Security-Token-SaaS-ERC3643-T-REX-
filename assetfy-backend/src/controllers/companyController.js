@@ -53,7 +53,11 @@ export const registerCompany = async (req, res) => {
 
         // 5. Desplegar Contrato Distribution 
         console.log(`  [5/6] 📜  Desplegando contrato Distribution...`);
-        const distributionContract = await factory.deploy(platformSigner.address, companyAddress, EURD_ADDRESS, { gasLimit: 6000000 });
+        const distArtifactJson = fs.readFileSync("./abis/Distribution.json", "utf8");
+        const distArtifact = JSON.parse(distArtifactJson);
+
+        const distributionFactory = new ethers.ContractFactory(distArtifact.abi, distArtifact.bytecode.object || distArtifact.bytecode, platformSigner);
+        const distributionContract = await distributionFactory.deploy(platformSigner.address, companyAddress, EURD_ADDRESS, { gasLimit: 6000000 });
         await distributionContract.waitForDeployment();
         const distributionAddress = await distributionContract.getAddress();
         console.log(`         ✅  Distribution desplegado  : ${distributionAddress}`);
