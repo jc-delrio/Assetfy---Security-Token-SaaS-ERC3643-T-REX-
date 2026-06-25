@@ -61,6 +61,7 @@ export default function InvestorList({ investors, investorStats, loading }: Inve
 
                 <Select value={statusFilter} onValueChange={setStatusFilter}>
                     <SelectTrigger className="md:col-span-3 col-span-12 w-full">
+                        <span className="text-muted-foreground">Estado:</span>
                         <SelectValue placeholder="Todos" />
                     </SelectTrigger>
                     <SelectContent>

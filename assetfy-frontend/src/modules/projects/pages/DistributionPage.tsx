@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import DashboardLayout from "@/components/layouts/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -33,6 +33,7 @@ export default function DistributionPage() {
     const [loadingInvestments, setLoadingInvestments] = useState(true);
     const [projectDistributions, setProjectDistributions] = useState<Distribution[]>([]);
     const [loadingDistributions, setLoadingDistributions] = useState(true);
+    const [submitting, setSubmitting] = useState(false);
 
     const fetchProjectDistributions = useCallback(() => {
         if (!id) return;
@@ -73,11 +74,16 @@ export default function DistributionPage() {
             return distAmount.toString();
         });
 
-        const result = await addDistribution(companyId, tokenAddress, investorAddresses, distributions);
-        console.log("Nuevo Reparto de Beneficios: ", companyId, tokenAddress, investorAddresses, distributions)
-        if (result.result) {
-            console.log("Distribution added successfully:", result.result);
-            fetchProjectDistributions();
+        setSubmitting(true);
+        try {
+            const result = await addDistribution(companyId, tokenAddress, investorAddresses, distributions);
+            console.log("Nuevo Reparto de Beneficios: ", companyId, tokenAddress, investorAddresses, distributions)
+            if (result.result) {
+                console.log("Distribution added successfully:", result.result);
+                fetchProjectDistributions();
+            }
+        } finally {
+            setSubmitting(false);
         }
     }
 
@@ -148,8 +154,15 @@ export default function DistributionPage() {
                         </div>
                     </div>
                     <div className="flex gap-2">
-                        <Button disabled={Number(amount_distribution) <= 0} onClick={() => handleAddDistribution()}>
-                            Realizar reparto
+                        <Button disabled={Number(amount_distribution) <= 0 || submitting} onClick={() => handleAddDistribution()}>
+                            {submitting ? (
+                                <>
+                                    <Loader2 className="animate-spin" />
+                                    Repartiendo...
+                                </>
+                            ) : (
+                                "Realizar reparto"
+                            )}
                         </Button>
                     </div>
                 </div>

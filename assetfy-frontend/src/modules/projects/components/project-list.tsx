@@ -54,6 +54,7 @@ export default function ProjectList({ projects, loading }: ProjectListProps) {
             >
                 <Select value={statusFilter} onValueChange={setStatusFilter}>
                     <SelectTrigger className="w-full">
+                        <span className="text-muted-foreground">Estado:</span>
                         <SelectValue placeholder="Estado" />
                     </SelectTrigger>
                     <SelectContent>
@@ -72,6 +73,7 @@ export default function ProjectList({ projects, loading }: ProjectListProps) {
 
                 <Select value={typeFilter} onValueChange={setTypeFilter}>
                     <SelectTrigger className="w-full">
+                        <span className="text-muted-foreground">Tipo:</span>
                         <SelectValue placeholder="Tipo" />
                     </SelectTrigger>
                     <SelectContent>
