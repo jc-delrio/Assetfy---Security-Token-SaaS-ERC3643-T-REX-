@@ -112,7 +112,7 @@ graph TB
 
 
 ### 1. Enfoque Multi-Tenant (SaaS Dinámico)
-Cada empresa emisora dispone de un portal de inversión personalizado (`/portal/:slug`) generado de forma dinámica.
+Cada empresa emisora dispone de un portal de inversión personalizado (`/company/:portal`) generado de forma dinámica.
 * **Personalización Visual**: Logotipos, esquemas de color de marca y contenidos específicos se cargan dinámicamente desde el backend.
 * **Aislamiento de Negocio**: Cada empresa emisora opera con su propio contrato inteligente **CompanySTO**, parametrizando sus propias rondas de financiación de forma soberana.
 
@@ -204,14 +204,25 @@ El repositorio está estructurado en tres componentes interactuando entre sí pa
 │
 └── 📂 assetfy-frontend     # Interfaz de usuario SPA (Vite + React 19 + TypeScript)
     └── 📂 src
-        ├── 📂 components   # Componentes UI reutilizables (Botones, inputs, modales, etc.)
-        ├── 📂 context      # Contextos React (Autenticación, Financiaciones, Proyectos)
-        ├── 📂 modules      # Módulos de la aplicación organizados por áreas de negocio
+        ├── 📂 components   # UI reutilizable: componentes base (ui), layouts y navegación
+        ├── 📂 context      # Contextos React (Usuario, Proyectos, Financiaciones, Inversiones, Distribuciones, Portal)
+        ├── 📂 hooks        # Hooks de acceso a contexto y utilidades (useUser, useBrandColor, etc.)
+        ├── 📂 router       # Definición de rutas y control de acceso por rol
+        │   ├── 📂 guards    # ProtectedRoute y PublicRoute (segregación empresa/inversor)
+        │   └── 📂 routes    # Rutas por área (auth, market, projects, portfolio, investors, profile, errors)
+        ├── 📂 modules      # Lógica de negocio organizada por áreas de negocio
         │   ├── 📂 auth      # Registro e inicio de sesión Multi-Tenant
-        │   ├── 📂 market    # Marketplace interactivo de activos disponibles
+        │   ├── 📂 market    # Marketplace público del portal de cada empresa
+        │   ├── 📂 projects  # Creación, edición, ciclo de vida del STO y repartos de beneficios
         │   ├── 📂 portfolio # Balance de Security Tokens, EURD y visualización de retornos
-        │   └── 📂 projects  # Formularios interactivos para la creación y control de STOs
-        ├── 📂 services     # Conector directo con Supabase y llamadas a la API Express
+        │   ├── 📂 investors # Panel de inversores de la empresa (estadísticas y perfiles)
+        │   ├── 📂 profile   # Gestión de cuenta, personalización del portal e identidad on-chain
+        │   └── 📂 error     # Páginas de error (404 / 401 / acceso no autorizado)
+        ├── 📂 services     # Conector con Supabase y llamadas a la API Express (STO y distribuciones)
+        ├── 📂 types        # Modelos de datos tipados (Company, Investor, Financing, Distribution...)
+        ├── 📂 utils        # Utilidades de formato (moneda, números) y mapas de datos (regiones)
+        ├── 📂 lib          # Funciones base compartidas (composición de clases)
+        ├── 📄 main.tsx     # Punto de entrada: jerarquía de contextos y montaje del router
         └── 📄 App.css      # Sistema de estilos e identidad visual con Tailwind v4
 ```
 
@@ -238,6 +249,8 @@ El repositorio está estructurado en tres componentes interactuando entre sí pa
 * **Tailwind CSS v4**: El último motor del framework CSS para maquetaciones estilizadas de alto impacto visual.
 * **Shadcn UI & Radix UI**: Componentes de interfaz accesibles y pulidos que garantizan una experiencia Premium.
 * **Framer Motion**: Micro-animaciones fluidas para transiciones interactivas en tarjetas de proyectos, botones y cargas de estado.
+* **React Router**: Enrutado declarativo de la SPA con control de acceso por rol (empresa / inversor).
+* **Sonner**: Notificaciones no intrusivas para el estado de las operaciones (inversiones, repartos y actualizaciones).
 
 ---
 
@@ -321,7 +334,7 @@ Sigue estos pasos para levantar el ecosistema completo de **Assetfy** en tu ento
    ```env
    VITE_SUPABASE_URL=https://tu-proyecto.supabase.co
    VITE_SUPABASE_ANON_KEY=tu-clave-publica-anonima
-   VITE_API_URL=http://localhost:5000
+   VITE_API_URL=http://localhost:3000
    ```
 4. Lanza el servidor de desarrollo local de Vite:
    ```bash
