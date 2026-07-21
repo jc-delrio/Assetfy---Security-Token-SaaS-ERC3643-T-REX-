@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { toast } from "sonner";
 import {
     Card,
     CardDescription,
@@ -22,7 +24,8 @@ import { withdrawDistribution } from "@/services/contract-distribution.service";
 const PortfolioListCard: React.FC<{ project: Project, investments: Investment[] }> = ({ project, investments }) => {
     const { role, company, investor } = useUser();
     const { financings } = useFinancings();
-    const { distributions } = useDistributions();
+    const { distributions, refreshDistributions } = useDistributions();
+    const [isWithdrawing, setIsWithdrawing] = useState(false);
     const projectFinancingIds = financings.filter((f) => f.asset_id === project.id).map((f) => f.id);
     const listInvestment = investments.filter((i) => projectFinancingIds.includes(i.financing_id));
     const totalInvested = listInvestment.reduce((acc, i) => acc + (i.amount * i.price), 0);
@@ -37,10 +40,19 @@ const PortfolioListCard: React.FC<{ project: Project, investments: Investment[] 
     const handleWithdraw = async () => {
         if (!investor) return;
 
-        const result = await withdrawDistribution(investor.id, project.address);
-        console.log("Retirada de Beneficios: ", investor.id, project.address)
-        if (result.result) {
-            console.log("Withdraw distribution successfull:", result.result);
+        setIsWithdrawing(true);
+        try {
+            const result = await withdrawDistribution(investor.id, project.address);
+            if (result.result) {
+                toast.success("Beneficios reclamados con éxito");
+                await refreshDistributions();
+            } else {
+                toast.error("Error al reclamar los beneficios");
+            }
+        } catch (error) {
+            toast.error("Error al reclamar los beneficios");
+        } finally {
+            setIsWithdrawing(false);
         }
     };
 
@@ -86,9 +98,13 @@ const PortfolioListCard: React.FC<{ project: Project, investments: Investment[] 
                 </div>
 
                 <div className="md:col-span-2 col-span-6">
-                    <Button focusColor={company?.color} disabled={totalDistributions == 0} onClick={() => handleWithdraw()}>
-                        Reclamar:
-                        <span> {formatCurrency(totalDistributions || 0)}</span>
+                    <Button focusColor={company?.color} disabled={totalDistributions == 0 || isWithdrawing} onClick={() => handleWithdraw()}>
+                        {isWithdrawing ? "Reclamando..." : (
+                            <>
+                                Reclamar:
+                                <span> {formatCurrency(totalDistributions || 0)}</span>
+                            </>
+                        )}
                     </Button>
                 </div>
 

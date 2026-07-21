@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { toast } from "sonner";
 import { useUser } from "@/hooks/useUser";
 import { useProjects } from "@/hooks/useProjects";
 import { useFinancings } from "@/hooks/useFinancings";
@@ -16,6 +18,7 @@ export default function IndexPage() {
     const { financings } = useFinancings();
     const { investments } = useInvestments();
     const { distributions, refreshDistributions } = useDistributions();
+    const [isWithdrawing, setIsWithdrawing] = useState(false);
 
     const userInvestments = investments.filter((i) => i.investor_id === user?.id);
 
@@ -41,9 +44,20 @@ export default function IndexPage() {
             .filter((addr): addr is string => !!addr);
         const uniqueTokens = [...new Set(tokens)];
         if (uniqueTokens.length === 0) return;
-        const result = await withdrawMultipleDistributions(user.id, uniqueTokens);
-        if (result.result) {
-            await refreshDistributions();
+
+        setIsWithdrawing(true);
+        try {
+            const result = await withdrawMultipleDistributions(user.id, uniqueTokens);
+            if (result.result) {
+                toast.success("Todos los beneficios reclamados con éxito");
+                await refreshDistributions();
+            } else {
+                toast.error("Error al reclamar los beneficios");
+            }
+        } catch (error) {
+            toast.error("Error al reclamar los beneficios");
+        } finally {
+            setIsWithdrawing(false);
         }
     };
 
@@ -58,8 +72,8 @@ export default function IndexPage() {
                     investments={userInvestments}
                     loading={loading}
                     actions={
-                        <Button focusColor={company?.color} onClick={handleWithdrawMultiple} disabled={totalClaimable <= 0}>
-                            Reclamar Todo: {formatCurrency(totalClaimable)}
+                        <Button focusColor={company?.color} onClick={handleWithdrawMultiple} disabled={totalClaimable <= 0 || isWithdrawing}>
+                            {isWithdrawing ? "Reclamando..." : `Reclamar Todo: ${formatCurrency(totalClaimable)}`}
                         </Button>
                     }
                 />

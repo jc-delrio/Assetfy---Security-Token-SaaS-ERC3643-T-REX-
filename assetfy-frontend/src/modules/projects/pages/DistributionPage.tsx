@@ -69,7 +69,7 @@ export default function DistributionPage() {
         const investorAddresses = validInvestors.map((inv) => inv.address);
         const distributions = validInvestors.map((inv) => {
             const distAmount = resumeFinancing.total_supply > 0
-                ? Math.floor(((inv.tokens / resumeFinancing.total_supply) * Number(amount_distribution)) * 100) / 100
+                ? Math.floor(((inv.tokens / resumeFinancing.total_supply) * Number(amount_distribution.replace(',', '.'))) * 100) / 100
                 : 0;
             return distAmount.toString();
         });
@@ -121,7 +121,7 @@ export default function DistributionPage() {
     const project = projects.find((p) => p.id === id);
     const projectFinancings = financings.filter((f) => f.asset_id === id);
     const resumeFinancing = projectFinancings.reduce((acc, financing) => {
-        if (["completed"].includes(financing.status)) {
+        if (!["draft", "cancelled"].includes(financing.status)) {
             acc.total += financing.amount;
             acc.funds += financing.funds;
             acc.total_supply += financing.total_supply;
@@ -154,7 +154,7 @@ export default function DistributionPage() {
                         </div>
                     </div>
                     <div className="flex gap-2">
-                        <Button disabled={Number(amount_distribution) <= 0 || submitting} onClick={() => handleAddDistribution()}>
+                        <Button disabled={Number(amount_distribution.replace(',', '.')) <= 0 || submitting} onClick={() => handleAddDistribution()}>
                             {submitting ? (
                                 <>
                                     <Loader2 className="animate-spin" />
@@ -200,7 +200,7 @@ export default function DistributionPage() {
                     <StatCard
                         title="Cantidad por token"
                         // Truncar a 2 decimales, redondeando a favor de la empresa -> 0.338 sera 0.33:
-                        value={amount_distribution && resumeFinancing.total_supply > 0 ? (Math.floor((Number(amount_distribution) / resumeFinancing.total_supply) * 100) / 100).toFixed(2) : "0"}
+                        value={amount_distribution && resumeFinancing.total_supply > 0 ? (Math.floor((Number(amount_distribution.replace(',', '.')) / resumeFinancing.total_supply) * 100) / 100).toFixed(2) : "0"}
                     />
                     <StatCard
                         title="Total inversores"

@@ -163,10 +163,13 @@ export const withdrawMultipleDistributions = async (req, res) => {
         if (!tokenAddresses || tokenAddresses.length === 0) {
             return res.status(400).json({ error: "Debe proporcionar al menos un tokenAddress" });
         }
+        console.log(`  [1/3] 🔍   Smart Account del Inversor: ${(await getInvestorDistributionContract(userId, tokenAddresses[0])).investorWalletAddress}`);
         const { distributionContract } = await getInvestorDistributionContract(userId, tokenAddresses[0]);
-        console.log(`  [Relayer] Enviando transacción withdrawMultiple patrocinada...`);
+        console.log(`  [2/3] 🚀  [Relayer] Enviando transacción withdrawMultiple patrocinada...`);
         const tx = await distributionContract.withdrawMultiple(tokenAddresses);
+        console.log(`  [3/3] ✅  Hash de transacción enviado: ${tx.hash}`);
         const receipt = await tx.wait();
+        console.log(`  ✅ Transacción confirmada en bloque: ${receipt.blockNumber}`);
 
         // 1. Obtener el inversor (para obtener su wallet address)
         const { data: investor, error: investorError } = await supabase

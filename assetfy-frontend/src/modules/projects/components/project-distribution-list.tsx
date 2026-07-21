@@ -32,7 +32,7 @@ export default function ProjectDistributionList({
             {investors.map((inv) => {
                 const name = `${inv.first_name} ${inv.last_name}`;
                 const distAmount = amountDistribution && totalSupply > 0
-                    ? Math.floor(((inv.tokens / totalSupply) * Number(amountDistribution)) * 100) / 100
+                    ? Math.floor(((inv.tokens / totalSupply) * Number(amountDistribution.replace(',', '.'))) * 100) / 100
                     : 0;
 
                 const amountText = `${distAmount.toFixed(2)} ${currency}`;
