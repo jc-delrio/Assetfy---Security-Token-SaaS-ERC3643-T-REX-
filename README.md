@@ -8,74 +8,74 @@
 
 ---
 
-# 🌐 Assetfy: Multi-Tenant SaaS para la Tokenización de Activos Regulados
+# 🌐 Assetfy: Multi-Tenant SaaS for Regulated Asset Tokenization
 
-**Assetfy** es una plataforma SaaS (Software as a Service) multi-inquilino de última generación diseñada para la emisión, gestión y comercialización de **Security Tokens** (valores digitalizados o tokens de seguridad) bajo la normativa regulatoria europea y española (Ley del Mercado de Valores y MICA). 
+**Assetfy** is a next-generation multi-tenant SaaS (Software as a Service) platform designed for the issuance, management, and trading of **Security Tokens** (digitized securities or security tokens) under the European and Spanish regulatory frameworks (Securities Market Law and MiCA).
 
-Este proyecto constituye el **Trabajo de Fin de Máster (TFM)**, demostrando cómo la tecnología de contratos inteligentes puede automatizar el cumplimiento normativo a nivel de protocolo, mientras se ofrece una experiencia de usuario (UX) idéntica a la de una aplicación web tradicional.
+This project constitutes a **Master's Thesis (TFM)**, demonstrating how smart contract technology can automate regulatory compliance at the protocol level, while offering a user experience (UX) identical to that of a traditional web application.
 
 ---
 
-## 🏛️ Decisiones de Diseño y Arquitectura
+## 🏛️ Design and Architecture Decisions
 
-El diseño arquitectónico de **Assetfy** aborda de forma directa la barrera de adopción y complejidad técnica de la tecnología Blockchain para usuarios del mundo tradicional (Web2), resolviendo la fricción de entrada sin comprometer la rigidez regulatoria que exige el mercado financiero on-chain.
+The architectural design of **Assetfy** directly addresses the adoption barrier and technical complexity of Blockchain technology for traditional (Web2) users, resolving entry friction without compromising the regulatory strictness demanded by the on-chain financial market.
 
-La plataforma se ha estructurado utilizando un modelo de **Arquitectura Híbrida en 4 Capas**, garantizando una separación clara de responsabilidades, seguridad en la custodia de claves y un cumplimiento normativo automatizado directamente a nivel de protocolo (on-chain):
+The platform has been structured using a **4-Layer Hybrid Architecture** model, ensuring a clear separation of responsibilities, security in key custody, and automated regulatory compliance directly at the protocol level (on-chain):
 
 ```mermaid
 graph TB
-    %% Definición de Capas mediante Subgraphs
-    subgraph Capa_Web2 ["Capa de Interfaz y Datos (Web2 UX)"]
+    %% Definitions of Layers through Subgraphs
+    subgraph Capa_Web2 ["Interface and Data Layer (Web2 UX)"]
         direction TB
         FE["🖥️ Frontend (React 19 + Tailwind v4)"]
         SB["💾 Supabase (Auth, Postgres & Storage)"]
-        FE <-->|1. Auth & Sincronización| SB
+        FE <-->|1. Auth & Synchronization| SB
     end
 
-    subgraph Capa_Middleware ["Capa de Orquestación y Seguridad (Middleware)"]
+    subgraph Capa_Middleware ["Orchestration and Security Layer (Middleware)"]
         direction TB
         API["⚙️ API Backend (Express + Ethers v6)"]
-        AES["🔑 Desencriptador AES-256 (En Memoria)"]
+        AES["🔑 AES-256 Decryptor (In Memory)"]
         SDK["📦 ZeroDev SDK (Kernel Client v3.1)"]
         
-        API --->|2. Petición API / JWT| FE
-        API <-->|3. Recupera PK cifrada| SB
-        API --->|4. Desencripta PK| AES
-        AES --->|5. Inicializa Signer Smart Account| SDK
+        API --->|2. API Request / JWT| FE
+        API <-->|3. Retrieves encrypted PK| SB
+        API --->|4. Decrypts PK| AES
+        AES --->|5. Initializes Signer Smart Account| SDK
     end
 
-    subgraph Capa_Abstraction ["Capa de Abstracción de Cuentas (ERC-4337)"]
+    subgraph Capa_Abstraction ["Account Abstraction Layer (ERC-4337)"]
         direction TB
-        BND["🚀 ZeroDev Bundler (Agrupador)"]
-        PM["💰 ZeroDev Paymaster (Sponsor Gas)"]
+        BND["🚀 ZeroDev Bundler"]
+        PM["💰 ZeroDev Paymaster (Gas Sponsor)"]
         EP["🚪 EntryPoint Contract (v0.7)"]
         
-        SDK --->|6. Envía UserOperation| BND
-        BND --->|7. Solicita Patrocinio| PM
-        PM --->|8. Transacción Gasless Firmada| EP
+        SDK --->|6. Sends UserOperation| BND
+        BND --->|7. Requests Sponsorship| PM
+        PM --->|8. Signed Gasless Transaction| EP
     end
 
-    subgraph Capa_Web3 ["Capa Blockchain (EVM Compliance Core)"]
+    subgraph Capa_Web3 ["Blockchain Layer (EVM Compliance Core)"]
         direction TB
-        STO["📜 CompanySTO (Lógica Preventa)"]
-        EURD["🪙 EURD Mock (Pago ERC-20)"]
-        T3643["💎 ERC-3643 Token (Asset Tokenizado)"]
-        IR["🛡️ Identity Registry (Verificador)"]
+        STO["📜 CompanySTO (Presale Logic)"]
+        EURD["🪙 EURD Mock (ERC-20 Payment)"]
+        T3643["💎 ERC-3643 Token (Tokenized Asset)"]
+        IR["🛡️ Identity Registry (Verifier)"]
         OID["🆔 ONCHAIN ID (Identity ERC-725/735)"]
         
-        EP --->|9. Ejecuta Transacción| STO
-        STO --->|10. Verifica Permisos & Transfiere| EURD
-        STO --->|11. Completa STO & Batch Mint| T3643
-        T3643 --->|12. Consulta KYC del inversor| IR
-        IR --->|13. Valida Claim de KYC firmado| OID
+        EP --->|9. Executes Transaction| STO
+        STO --->|10. Verifies Permissions & Transfers| EURD
+        STO --->|11. Completes STO & Batch Mint| T3643
+        T3643 --->|12. Checks investor KYC| IR
+        IR --->|13. Validates signed KYC Claim| OID
     end
 
-    %% Enlaces entre Capas
+    %% Links between Layers
     Capa_Web2 -.-> Capa_Middleware
     Capa_Middleware -.-> Capa_Abstraction
     Capa_Abstraction -.-> Capa_Web3
 
-    %% Estilos de los nodos
+    %% Node styles
     style FE fill:#e0f7fa,stroke:#006064,stroke-width:2px
     style SB fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
     style API fill:#fff3e0,stroke:#e65100,stroke-width:2px
@@ -91,340 +91,340 @@ graph TB
     style OID fill:#efebe9,stroke:#3e2723,stroke-width:2px
 ```
 
-### Detalle de las Capas Arquitectónicas
+### Architectural Layers Detail
 
-#### A. Capa de Interfaz y Datos (Web2 UX)
-* **Frontend**: Una SPA moderna construida con React 19 y maquetada dinámicamente con Tailwind v4. Proporciona paneles detallados para inversores (portafolio, balances, marketplace) y para empresas (creación de activos, control del ciclo de vida del STO).
-* **Supabase Service**: Actúa como la pasarela de control del Multi-Tenant. Maneja la sesión y el inicio de sesión del usuario (Auth), almacena en caché la metadata de los activos que no requiere verificación regulatoria y gestiona el repositorio de imágenes (Storage) para los logotipos corporativos y las portadas de los proyectos.
+#### A. Interface and Data Layer (Web2 UX)
+* **Frontend**: A modern SPA built with React 19 and dynamically styled with Tailwind v4. Provides detailed dashboards for investors (portfolio, balances, marketplace) and companies (asset creation, STO lifecycle control).
+* **Supabase Service**: Acts as the Multi-Tenant control gateway. Manages user sessions and login (Auth), caches asset metadata that does not require regulatory verification, and manages the image repository (Storage) for corporate logos and project covers.
 
-#### B. Capa de Orquestación y Seguridad (Middleware)
-* **El Orquestador Web3**: La API de Node.js + Express actúa como el cerebro de integración Web2-Web3. Los usuarios no firman transacciones directamente desde el navegador; en su lugar, el servidor procesa las solicitudes seguras mediante tokens JWT provistos por Supabase.
-* **Seguridad de Llaves (Custodial Soberano Temporal)**: Cuando un usuario se registra, la plataforma genera una clave privada EOA única. Esta clave se cifra mediante un algoritmo simétrico **AES-256-CBC** y se almacena en base de datos.
-* **Aislamiento en Memoria**: Solo cuando se ejecuta una operación on-chain (como invertir o iniciar financiación), el servidor recupera la clave cifrada, la descifra en memoria para firmar y procesar la transacción y luego desecha los datos sensibles, evitando riesgos de exposición permanente.
+#### B. Orchestration and Security Layer (Middleware)
+* **Web3 Orchestrator**: The Node.js + Express API acts as the Web2-Web3 integration brain. Users do not sign transactions directly from the browser; instead, the server processes secure requests via JWT tokens provided by Supabase.
+* **Key Security (Temporary Sovereign Custodial)**: When a user registers, the platform generates a unique EOA private key. This key is encrypted using a symmetric **AES-256-CBC** algorithm and stored in the database.
+* **In-Memory Isolation**: Only when an on-chain operation is executed (such as investing or starting financing) does the server retrieve the encrypted key, decrypt it in memory to sign and process the transaction, and then discards the sensitive data, avoiding permanent exposure risks.
 
-#### C. Capa de Abstracción de Cuentas (ERC-4337)
-* **ZeroDev SDK & Kernel Accounts**: El backend utiliza el SDK de ZeroDev para instanciar una cuenta inteligente (Kernel Account v3.1) para cada usuario utilizando su clave privada como validador (ECDSA).
-* **Bundler & Paymaster (Gasless UX)**: La transacción del usuario se firma localmente en el servidor como una `UserOperation`. Esta se envía al **ZeroDev Bundler** para ser empaquetada. Para omitir la fricción de que el usuario compre y tenga monedas nativas de la blockchain (como ETH/POL) para pagar el costo de red, el **ZeroDev Paymaster** financia el 100% de la ejecución, permitiendo que la interacción sea completamente gratuita para el usuario final.
+#### C. Account Abstraction Layer (ERC-4337)
+* **ZeroDev SDK & Kernel Accounts**: The backend uses the ZeroDev SDK to instantiate a smart account (Kernel Account v3.1) for each user using their private key as a validator (ECDSA).
+* **Bundler & Paymaster (Gasless UX)**: The user's transaction is signed locally on the server as a `UserOperation`. This is sent to the **ZeroDev Bundler** to be packaged. To remove the friction of the user buying and holding native blockchain coins (like ETH/POL) to pay the network cost, the **ZeroDev Paymaster** sponsors 100% of the execution, allowing the interaction to be completely free for the end user.
 
-#### D. Capa Blockchain (EVM Compliance Core)
-* **Lógica STO y Custodia (`CompanySTO.sol`)**: Este contrato inteligente actúa como fideicomiso o *escrow*. Recibe el token de pago estable (**EURD Mock**, simulando dinero fiat digitalizado en formato ERC-20), parametriza mínimos y máximos de compra por inversor y gestiona el estado de la preventa (`PENDING`, `FINANCING`, `PAUSED`, `COMPLETED`, `CANCELLED`, `ENDED`). 
-* **Regulación y Cumplimiento (`ERC-3643`)**: Al completarse la preventa, el contrato STO ejecuta un minteo masivo. El token de seguridad de Assetfy hereda el estándar **ERC-3643 (T-REX)**. Cada acuñación o transferencia es validada on-chain mediante el **Identity Registry**, verificando que tanto el inversor como la empresa posean un contrato de identidad soberano **ONCHAIN ID (ERC-725)** activo y un Claim de KYC válido del tipo requerido (**ERC-735**), devolviendo el control al emisor en caso de incumplimiento regulatorio.
+#### D. Blockchain Layer (EVM Compliance Core)
+* **STO Logic and Custody (`CompanySTO.sol`)**: This smart contract acts as a trust or *escrow*. It receives the stable payment token (**EURD Mock**, simulating digitized fiat money in ERC-20 format), parameterizes minimum and maximum purchases per investor, and manages the presale state (`PENDING`, `FINANCING`, `PAUSED`, `COMPLETED`, `CANCELLED`, `ENDED`). 
+* **Regulation and Compliance (`ERC-3643`)**: Upon completion of the presale, the STO contract executes a mass minting. The Assetfy security token inherits the **ERC-3643 (T-REX)** standard. Each minting or transfer is validated on-chain via the **Identity Registry**, verifying that both the investor and the company possess an active sovereign identity contract **ONCHAIN ID (ERC-725)** and a valid KYC Claim of the required type (**ERC-735**), returning control to the issuer in case of regulatory non-compliance.
 
 
-### 1. Enfoque Multi-Tenant (SaaS Dinámico)
-Cada empresa emisora dispone de un portal de inversión personalizado (`/company/:portal`) generado de forma dinámica.
-* **Personalización Visual**: Logotipos, esquemas de color de marca y contenidos específicos se cargan dinámicamente desde el backend.
-* **Aislamiento de Negocio**: Cada empresa emisora opera con su propio contrato inteligente **CompanySTO**, parametrizando sus propias rondas de financiación de forma soberana.
+### 1. Multi-Tenant Approach (Dynamic SaaS)
+Each issuing company has a custom investment portal (`/company/:portal`) generated dynamically.
+* **Visual Customization**: Logos, brand color schemes, and specific content are dynamically loaded from the backend.
+* **Business Isolation**: Each issuing company operates with its own **CompanySTO** smart contract, parameterizing its own financing rounds sovereignly.
 
-### 2. Abstracción de Cuentas (ERC-4337) mediante ZeroDev
-Para suprimir la fricción típica de Web3 (creación de wallets externas como MetaMask, custodia de frases semilla y tenencia de criptomonedas nativas para pagar gas):
-* **Smart Accounts**: Al registrarse (mediante credenciales tradicionales gestionadas con **Supabase Auth**), la plataforma genera una clave privada cifrada con AES-256 en base de datos.
-* **Transacciones Patrocinadas (Gasless)**: A través del SDK de **ZeroDev** y el contrato **Kernel v3.1**, todas las transacciones realizadas por los inversores y empresas son enviadas como `UserOperations`. El backend orquesta un **Paymaster de ZeroDev** que patrocina el 100% de las tarifas de gas en la red de pruebas.
-* **Ethers.js Wrapper**: En el backend, el cliente de la cuenta inteligente de ZeroDev se envuelve en un provider compatible con Ethers v6 (`KernelEIP1193Provider`), facilitando la reutilización de código estándar de interacción con smart contracts.
+### 2. Account Abstraction (ERC-4337) via ZeroDev
+To remove typical Web3 friction (creating external wallets like MetaMask, keeping seed phrases, and holding native cryptocurrencies to pay for gas):
+* **Smart Accounts**: Upon registration (using traditional credentials managed with **Supabase Auth**), the platform generates a private key encrypted with AES-256 in the database.
+* **Sponsored Transactions (Gasless)**: Through the **ZeroDev** SDK and the **Kernel v3.1** contract, all transactions made by investors and companies are sent as `UserOperations`. The backend orchestrates a **ZeroDev Paymaster** that sponsors 100% of the gas fees on the testnet.
+* **Ethers.js Wrapper**: In the backend, the ZeroDev smart account client is wrapped in an Ethers v6 compatible provider (`KernelEIP1193Provider`), facilitating the reuse of standard code for interacting with smart contracts.
 
-### 3. Identidad Descentralizada y KYC On-chain (ONCHAIN ID)
-El cumplimiento normativo es el pilar del proyecto. En lugar de delegar el cumplimiento a bases de datos tradicionales (Web2), el estado de cumplimiento se gestiona en la blockchain mediante el estándar de identidad soberana **ONCHAIN ID**:
-* **Despliegue de Identidades**: Cada inversor y empresa registrada tiene su propio contrato inteligente de identidad (**Identity**, basado en ERC-725/735).
-* **Emisión de Claims**: La plataforma actúa como **Claim Issuer** de confianza. Tras pasar un proceso de verificación (simulado), la plataforma firma digitalmente un Claim de KYC (Topic 1: `VERIFIED_BY_PLATFORM`) y lo inyecta directamente en el contrato de identidad del usuario.
-* **Integración con T-REX**: El contrato del activo valida on-chain las identidades involucradas en cada transferencia (incluso en la emisión de tokens) a través de un registro de identidades.
+### 3. Decentralized Identity and On-chain KYC (ONCHAIN ID)
+Regulatory compliance is the pillar of the project. Instead of delegating compliance to traditional databases (Web2), the compliance state is managed on the blockchain through the sovereign identity standard **ONCHAIN ID**:
+* **Identity Deployment**: Each registered investor and company has its own identity smart contract (**Identity**, based on ERC-725/735).
+* **Claims Issuance**: The platform acts as a trusted **Claim Issuer**. After passing a (simulated) verification process, the platform digitally signs a KYC Claim (Topic 1: `VERIFIED_BY_PLATFORM`) and injects it directly into the user's identity contract.
+* **T-REX Integration**: The asset contract validates the identities involved in each transfer on-chain (even in token issuance) through an identity registry.
 
-### 4. Sincronización Híbrida Web2/Web3 (Supabase + Blockchain)
-* **Web2 (Supabase)**: Gestión de sesiones, metadata descriptiva de los activos, almacenamiento de archivos (logos corporativos, imágenes de portada de proyectos) y copias de lectura rápida del estado blockchain para optimizar la interfaz.
-* **Web3 (EVM)**: Estado final de la propiedad de los tokens, contratos STO parametrizados, identidades descentralizadas y tokens de pago (EURD). El backend actúa como orquestador, actualizando la base de datos Supabase basándose en los recibos de transacciones confirmadas.
+### 4. Hybrid Web2/Web3 Synchronization (Supabase + Blockchain)
+* **Web2 (Supabase)**: Session management, descriptive asset metadata, file storage (corporate logos, project cover images), and fast-read copies of the blockchain state to optimize the interface.
+* **Web3 (EVM)**: Final token ownership state, parameterized STO contracts, decentralized identities, and payment tokens (EURD). The backend acts as an orchestrator, updating the Supabase database based on confirmed transaction receipts.
 
 ---
 
-## 💎 Detalle de los Estándares ERC Utilizados
+## 💎 Detail of the Used ERC Standards
 
-Un aspecto diferencial y crucial de este TFM es el uso combinado de varios de los estándares de la comunidad Ethereum (ERCs) más avanzados para la tokenización institucional:
+A differential and crucial aspect of this Master's Thesis is the combined use of several of the most advanced Ethereum community standards (ERCs) for institutional tokenization:
 
-| Estándar ERC | Nombre / Propósito | Implementación en el Proyecto |
+| ERC Standard | Name / Purpose | Project Implementation |
 | :--- | :--- | :--- |
-| **`ERC-3643`** | **T-REX (Token for Regulated EXchanges)** | El token que representa el activo tokenizado. Integra compliance a nivel de contrato inteligente (heredado de Tokeny). |
-| **`ERC-725`** | **Smart Contract-based Account / Identity** | La estructura base para las identidades de empresas e inversores on-chain. Almacena llaves y data asociada. |
-| **`ERC-735`** | **Claim Evaluation Standard** | Estructura para añadir, remover y evaluar reclamaciones (ej. KYC aprobado por país) firmadas por emisores acreditados. |
-| **`ERC-4337`** | **Account Abstraction (Kernel v3.1)** | Gestión de carteras sin frases semilla. Permite la ejecución de transacciones sin gas para el usuario final. |
-| **`ERC-20`** | **Fungible Token Standard** | Utilizado para desplegar **EURD Mock**, una stablecoin simulada (1 EURD = 1 €) que actúa como pasarela de pago. |
+| **`ERC-3643`** | **T-REX (Token for Regulated EXchanges)** | The token representing the tokenized asset. Integrates compliance at the smart contract level (inherited from Tokeny). |
+| **`ERC-725`** | **Smart Contract-based Account / Identity** | The base structure for company and investor identities on-chain. Stores keys and associated data. |
+| **`ERC-735`** | **Claim Evaluation Standard** | Structure to add, remove, and evaluate claims (e.g., KYC approved by country) signed by accredited issuers. |
+| **`ERC-4337`** | **Account Abstraction (Kernel v3.1)** | Wallet management without seed phrases. Allows the execution of gasless transactions for the end user. |
+| **`ERC-20`** | **Fungible Token Standard** | Used to deploy **EURD Mock**, a simulated stablecoin (1 EURD = 1 €) that acts as a payment gateway. |
 
-### 🛠️ Profundización Técnica en ERC-3643 (T-REX)
-El estándar **ERC-3643** utiliza un marco modular de identidades descentralizadas que permite la transferencia segura de valores financieros solo si se cumplen las condiciones regulatorias. 
+### 🛠️ Technical Deep Dive into ERC-3643 (T-REX)
+The **ERC-3643** standard uses a modular decentralized identity framework that allows the secure transfer of financial securities only if regulatory conditions are met. 
 
 ```
 ┌────────────────────────────────────────────────────────┐
 │                   ERC-3643 Token                       │
 └──────────────────────────┬─────────────────────────────┘
                            │ 
-                           ▼ (Valida identidad en transferencia)
+                           ▼ (Validates identity on transfer)
 ┌────────────────────────────────────────────────────────┐
 │              Identity Registry Contract                │
 └──────────────────────────┬─────────────────────────────┘
                            │
-                           ├─► ¿Tiene Identity Contract registrado (ERC-725)?
-                           ├─► ¿El país (ej: 724 España) está permitido?
+                           ├─► Has registered Identity Contract (ERC-725)?
+                           ├─► Is the country (e.g., 724 Spain) allowed?
                            ▼ 
 ┌────────────────────────────────────────────────────────┐
 │             Identity Contract (ERC-735)                │
 └──────────────────────────┬─────────────────────────────┘
                            │ 
-                           ▼ (Busca Claim KYC firmado)
+                           ▼ (Searches for signed KYC Claim)
 ┌────────────────────────────────────────────────────────┐
 │            Trusted Claims Issuer (Platform)            │
 └────────────────────────────────────────────────────────┘
 ```
 
-El token ERC-3643 no realiza transferencias arbitrarias directas. Cada llamada a `transfer()` o `transferFrom()` consulta internamente al **Identity Registry**:
-1. **Identity Registry**: Verifica si las direcciones del emisor (`from`) y el receptor (`to`) tienen asociado un contrato inteligente de **Identidad (ERC-725)** en el registro oficial.
-2. **Claim Registry**: Comprueba si las identidades poseen un Claim válido del tipo requerido (Topic 1: KYC) emitido por una entidad de confianza (**Trusted Claim Issuer**), en este caso, la clave de la plataforma Assetfy.
-3. **Compliance Engine**: Verifica las reglas adicionales del token (ej. límites de tenencia de inversores individuales, restricciones geográficas basadas en códigos de país ISO como 724 para España).
-4. **Batch Minting**: En nuestro contrato `CompanySTO.sol`, cuando la ronda de financiación se completa exitosamente, se hace un minteo masivo (`IToken(token).batchMint(...)`) a todos los inversores aprobados que participaron, optimizando los costes de ejecución on-chain.
+The ERC-3643 token does not perform direct arbitrary transfers. Each call to `transfer()` or `transferFrom()` internally queries the **Identity Registry**:
+1. **Identity Registry**: Verifies if the sender (`from`) and receiver (`to`) addresses have an associated **Identity (ERC-725)** smart contract in the official registry.
+2. **Claim Registry**: Checks if the identities possess a valid Claim of the required type (Topic 1: KYC) issued by a trusted entity (**Trusted Claim Issuer**), in this case, the Assetfy platform's key.
+3. **Compliance Engine**: Verifies the token's additional rules (e.g., individual investor holding limits, geographic restrictions based on ISO country codes like 724 for Spain).
+4. **Batch Minting**: In our `CompanySTO.sol` contract, when the financing round is successfully completed, a mass minting (`IToken(token).batchMint(...)`) is made to all approved investors who participated, optimizing on-chain execution costs.
 
 ---
 
-## 📂 Estructura del Proyecto
+## 📂 Project Structure
 
-El repositorio está estructurado en tres componentes interactuando entre sí para ofrecer la solución integral de Assetfy:
+The repository is structured into three components interacting with each other to offer Assetfy's comprehensive solution:
 
 ```
 📂 TFM-Assetfy
-├── 📂 assetfy-foundry      # Contratos inteligentes y entorno de desarrollo blockchain
-│   ├── 📂 src              # Contratos Solidity principales (CompanySTO, EURDMock)
-│   ├── 📂 test             # Batería de pruebas unitarias y fuzzing de los contratos
-│   ├── 📂 script           # Scripts de despliegue inicial y automatizaciones de test
-│   └── 📄 foundry.toml     # Configuración del compilador y optimizador de Foundry
+├── 📂 assetfy-foundry      # Smart contracts and blockchain development environment
+│   ├── 📂 src              # Main Solidity contracts (CompanySTO, EURDMock)
+│   ├── 📂 test             # Unit test suite and contract fuzzing
+│   ├── 📂 script           # Initial deployment scripts and test automations
+│   └── 📄 foundry.toml     # Foundry compiler and optimizer configuration
 │
-├── 📂 assetfy-backend      # API REST y orquestador Web3 (Node.js + Express)
-│   ├── 📂 abis             # Artifacts JSON cargados dinámicamente para interacción con la EVM
+├── 📂 assetfy-backend      # REST API and Web3 orchestrator (Node.js + Express)
+│   ├── 📂 abis             # JSON Artifacts dynamically loaded for EVM interaction
 │   ├── 📂 src
-│   │   ├── 📂 config       # Configuración de base de datos Supabase y credenciales ZeroDev
-│   │   ├── 📂 controllers  # Controladores de negocio (Assets, Companies, Investors, STOs)
-│   │   ├── 📂 routes       # Rutas expuestas a la aplicación cliente
+│   │   ├── 📂 config       # Supabase database configuration and ZeroDev credentials
+│   │   ├── 📂 controllers  # Business controllers (Assets, Companies, Investors, STOs)
+│   │   ├── 📂 routes       # Routes exposed to the client application
 │   │   ├── 📂 services     # AccountService (ZeroDev/Ethers), ContractService (Identity, Token)
-│   │   └── 📂 utils        # Criptografía AES-256 y decodificadores de errores personalizados
-│   └── 📄 server.js        # Punto de entrada principal de la API Express
+│   │   └── 📂 utils        # AES-256 cryptography and custom error decoders
+│   └── 📄 server.js        # Express API main entry point
 │
-└── 📂 assetfy-frontend     # Interfaz de usuario SPA (Vite + React 19 + TypeScript)
+└── 📂 assetfy-frontend     # SPA User Interface (Vite + React 19 + TypeScript)
     └── 📂 src
-        ├── 📂 components   # UI reutilizable: componentes base (ui), layouts y navegación
-        ├── 📂 context      # Contextos React (Usuario, Proyectos, Financiaciones, Inversiones, Distribuciones, Portal)
-        ├── 📂 hooks        # Hooks de acceso a contexto y utilidades (useUser, useBrandColor, etc.)
-        ├── 📂 router       # Definición de rutas y control de acceso por rol
-        │   ├── 📂 guards    # ProtectedRoute y PublicRoute (segregación empresa/inversor)
-        │   └── 📂 routes    # Rutas por área (auth, market, projects, portfolio, investors, profile, errors)
-        ├── 📂 modules      # Lógica de negocio organizada por áreas de negocio
-        │   ├── 📂 auth      # Registro e inicio de sesión Multi-Tenant
-        │   ├── 📂 market    # Marketplace público del portal de cada empresa
-        │   ├── 📂 projects  # Creación, edición, ciclo de vida del STO y repartos de beneficios
-        │   ├── 📂 portfolio # Balance de Security Tokens, EURD y visualización de retornos
-        │   ├── 📂 investors # Panel de inversores de la empresa (estadísticas y perfiles)
-        │   ├── 📂 profile   # Gestión de cuenta, personalización del portal e identidad on-chain
-        │   └── 📂 error     # Páginas de error (404 / 401 / acceso no autorizado)
-        ├── 📂 services     # Conector con Supabase y llamadas a la API Express (STO y distribuciones)
-        ├── 📂 types        # Modelos de datos tipados (Company, Investor, Financing, Distribution...)
-        ├── 📂 utils        # Utilidades de formato (moneda, números) y mapas de datos (regiones)
-        ├── 📂 lib          # Funciones base compartidas (composición de clases)
-        ├── 📄 main.tsx     # Punto de entrada: jerarquía de contextos y montaje del router
-        └── 📄 App.css      # Sistema de estilos e identidad visual con Tailwind v4
+        ├── 📂 components   # Reusable UI: base components (ui), layouts, and navigation
+        ├── 📂 context      # React Contexts (User, Projects, Financings, Investments, Distributions, Portal)
+        ├── 📂 hooks        # Context access hooks and utilities (useUser, useBrandColor, etc.)
+        ├── 📂 router       # Route definition and role-based access control
+        │   ├── 📂 guards    # ProtectedRoute and PublicRoute (company/investor segregation)
+        │   └── 📂 routes    # Routes by area (auth, market, projects, portfolio, investors, profile, errors)
+        ├── 📂 modules      # Business logic organized by business areas
+        │   ├── 📂 auth      # Multi-Tenant Registration and Login
+        │   ├── 📂 market    # Public marketplace of each company's portal
+        │   ├── 📂 projects  # Creation, editing, STO lifecycle, and profit distribution
+        │   ├── 📂 portfolio # Security Tokens balance, EURD, and returns visualization
+        │   ├── 📂 investors # Company investors dashboard (statistics and profiles)
+        │   ├── 📂 profile   # Account management, portal customization, and on-chain identity
+        │   └── 📂 error     # Error pages (404 / 401 / unauthorized access)
+        ├── 📂 services     # Supabase connector and Express API calls (STO and distributions)
+        ├── 📂 types        # Typed data models (Company, Investor, Financing, Distribution...)
+        ├── 📂 utils        # Formatting utilities (currency, numbers) and data maps (regions)
+        ├── 📂 lib          # Shared base functions (class composition)
+        ├── 📄 main.tsx     # Entry point: context hierarchy and router mounting
+        └── 📄 App.css      # Styling system and visual identity with Tailwind v4
 ```
 
 ---
 
-## 🛠️ Herramientas y Tecnologías Usadas
+## 🛠️ Tools and Technologies Used
 
 ### 🔗 Blockchain Core
-* **Solidity ^0.8.17**: Lenguaje de programación de contratos inteligentes.
-* **Foundry**: Herramienta de compilación ultrarrápida, tests basados en Solidity y scripts de despliegue deterministas.
-* **OpenZeppelin Contracts**: Librerías auditadas para el control de acceso (`AccessControl`), pausado de emergencia (`Pausable`), prevención de reentrada (`ReentrancyGuard`) y estructuración de arrays en storage (`EnumerableMap`).
-* **ERC-3643 T-REX Suite**: Contratos del estándar regulado integrando `IdentityRegistry`, `Identity`, `Token` y `TREXFactory`.
+* **Solidity ^0.8.17**: Smart contract programming language.
+* **Foundry**: Ultra-fast compilation tool, Solidity-based tests, and deterministic deployment scripts.
+* **OpenZeppelin Contracts**: Audited libraries for access control (`AccessControl`), emergency pausing (`Pausable`), reentrancy prevention (`ReentrancyGuard`), and storage array structuring (`EnumerableMap`).
+* **ERC-3643 T-REX Suite**: Regulated standard contracts integrating `IdentityRegistry`, `Identity`, `Token`, and `TREXFactory`.
 
 ### 🎛️ Middleware & API Backend
-* **Node.js & Express**: Servidor HTTP para orquestar la lógica fuera de la cadena.
-* **Ethers.js v6 & Viem**: Interacción bidireccional y eficiente con la máquina virtual de Ethereum (EVM).
-* **ZeroDev SDK & ECDSA Validator**: Implementación y despliegue programático de cuentas inteligentes ERC-4337.
-* **Supabase Client**: Comunicación en tiempo real con la base de datos relacional y servicios de autenticación corporativa.
-* **Crypto (AES-256-CBC)**: Cifrado robusto y simétrico de claves privadas temporales de usuarios Web2 en base de datos.
+* **Node.js & Express**: HTTP server to orchestrate off-chain logic.
+* **Ethers.js v6 & Viem**: Bidirectional and efficient interaction with the Ethereum Virtual Machine (EVM).
+* **ZeroDev SDK & ECDSA Validator**: Programmatic implementation and deployment of ERC-4337 smart accounts.
+* **Supabase Client**: Real-time communication with the relational database and corporate authentication services.
+* **Crypto (AES-256-CBC)**: Robust and symmetric encryption of Web2 users' temporary private keys in the database.
 
 ### 🎨 Frontend
-* **React 19 & TypeScript**: Programación declarativa y tipado estricto para una interfaz de alta fiabilidad.
-* **Vite**: Entorno de ejecución rápido y empaquetador eficiente de assets estáticos.
-* **Tailwind CSS v4**: El último motor del framework CSS para maquetaciones estilizadas de alto impacto visual.
-* **Shadcn UI & Radix UI**: Componentes de interfaz accesibles y pulidos que garantizan una experiencia Premium.
-* **Framer Motion**: Micro-animaciones fluidas para transiciones interactivas en tarjetas de proyectos, botones y cargas de estado.
-* **React Router**: Enrutado declarativo de la SPA con control de acceso por rol (empresa / inversor).
-* **Sonner**: Notificaciones no intrusivas para el estado de las operaciones (inversiones, repartos y actualizaciones).
+* **React 19 & TypeScript**: Declarative programming and strict typing for a highly reliable interface.
+* **Vite**: Fast execution environment and efficient static asset bundler.
+* **Tailwind CSS v4**: The latest CSS framework engine for highly visual styled layouts.
+* **Shadcn UI & Radix UI**: Accessible and polished interface components ensuring a Premium experience.
+* **Framer Motion**: Fluid micro-animations for interactive transitions in project cards, buttons, and state loading.
+* **React Router**: Declarative SPA routing with role-based access control (company / investor).
+* **Sonner**: Non-intrusive notifications for operation status (investments, distributions, and updates).
 
 ---
 
-## 🚀 Instalación y Puesta en Marcha
+## 🚀 Installation and Setup
 
-Sigue estos pasos para levantar el ecosistema completo de **Assetfy** en tu entorno local de desarrollo:
+Follow these steps to set up the complete **Assetfy** ecosystem in your local development environment:
 
-### Prerrequisitos
-* [Node.js](https://nodejs.org/) (versión v18 o superior).
+### Prerequisites
+* [Node.js](https://nodejs.org/) (version v18 or higher).
 * [Foundry](https://book.getfoundry.sh/getting-started/installation).
 * [Supabase](https://supabase.com/).
 
 ---
 
-### Paso 1: Configuración de Smart Contracts (Foundry)
-1. Navega al directorio de contratos inteligentes:
+### Step 1: Smart Contracts Setup (Foundry)
+1. Navigate to the smart contracts directory:
    ```bash
    cd assetfy-foundry
    ```
-2. Instala las dependencias y librerías externas de Solidity (OpenZeppelin y T-REX):
+2. Install dependencies and external Solidity libraries (OpenZeppelin and T-REX):
    ```bash
    forge install
    ```
-3. Compila los contratos (se utiliza la optimización del compilador `--via-ir` debido a las variables complejas en pruebas de cobertura):
+3. Compile the contracts (compiler optimization `--via-ir` is used due to complex variables in coverage tests):
    ```bash
    forge build --via-ir
    ```
-4. Configura el archivo `.env` en la raíz de `assetfy-foundry` con las credenciales de red (RPC de Sepolia, Clave de Etherscan y clave privada del desplegador de la plataforma con fondos SepoliaETH):
+4. Configure the `.env` file in the root of `assetfy-foundry` with network credentials (Sepolia RPC, Etherscan Key, and platform deployer private key with SepoliaETH funds):
    ```env
-   RPC_URL=https://eth-sepolia.g.alchemy.com/v2/tu-api-key
-   ETHERSCAN_API_KEY=tu-clave-etherscan
-   PLATFORM_PK=tu-clave-privada-sepolia
+   RPC_URL=https://eth-sepolia.g.alchemy.com/v2/your-api-key
+   ETHERSCAN_API_KEY=your-etherscan-key
+   PLATFORM_PK=your-sepolia-private-key
    ```
-5. Carga las variables de entorno en tu terminal y despliega el token de pago **EURD** y la factoría **T-REX** en **Sepolia Testnet**:
+5. Load environment variables into your terminal and deploy the **EURD** payment token and the **T-REX** factory on **Sepolia Testnet**:
    ```bash
-   # Cargar variables
+   # Load variables
    source .env
 
-   # Desplegar token de pago EURD
+   # Deploy EURD payment token
    forge script script/deployEURD.s.sol:DeployEURD --rpc-url $RPC_URL --private-key $PLATFORM_PK --broadcast --verify
 
-   # Desplegar factoría T-REX
+   # Deploy T-REX factory
    forge script script/deployTREXFactory.s.sol:DeployTREXFactory --rpc-url $RPC_URL --private-key $PLATFORM_PK --broadcast --verify
    ```
-   *Nota: Copia las direcciones de contrato verificadas y desplegadas en Sepolia para el siguiente paso.*
+   *Note: Copy the verified and deployed contract addresses on Sepolia for the next step.*
 
 ---
 
-### Paso 2: Configuración del API Backend
-1. Navega al directorio del backend:
+### Step 2: API Backend Setup
+1. Navigate to the backend directory:
    ```bash
    cd ../assetfy-backend
    ```
-2. Instala las dependencias del servidor:
+2. Install server dependencies:
    ```bash
    npm install
    ```
-3. Crea un archivo `.env` tomando como base las variables descritas en la estructura y rellena los campos conectándolos a Sepolia:
-   * `SUPABASE_URL` y `SUPABASE_SERVICE_KEY`: Datos de tu proyecto Supabase.
-   * `RPC_URL`: Enlace al nodo RPC de Sepolia (Alchemy, Infura, etc.).
-   * `PLATFORM_PK`: Clave privada del administrador de la plataforma en Sepolia (con fondos SepoliaETH para transacciones y deploys de ONCHAIN ID).
-   * `EURD_ADDRESS` y `TREX_FACTORY_ADDRESS`: Direcciones obtenidas en el despliegue del paso anterior en Sepolia.
-   * `ZERODEV_PROJECT_ID`: Tu ID de proyecto para patrocinar gas en la red de pruebas Sepolia mediante ZeroDev.
-4. Inicia el servidor de la API Express en modo desarrollo:
+3. Create a `.env` file based on the variables described in the structure and fill in the fields connecting them to Sepolia:
+   * `SUPABASE_URL` and `SUPABASE_SERVICE_KEY`: Your Supabase project data.
+   * `RPC_URL`: Link to the Sepolia RPC node (Alchemy, Infura, etc.).
+   * `PLATFORM_PK`: Platform administrator private key on Sepolia (with SepoliaETH funds for transactions and ONCHAIN ID deployments).
+   * `EURD_ADDRESS` and `TREX_FACTORY_ADDRESS`: Addresses obtained from the deployment in the previous step on Sepolia.
+   * `ZERODEV_PROJECT_ID`: Your project ID to sponsor gas on the Sepolia testnet via ZeroDev.
+4. Start the Express API server in development mode:
    ```bash
    npm run dev
    ```
 
 ---
 
-### Paso 3: Configuración del Frontend
-1. Navega al directorio del cliente frontend:
+### Step 3: Frontend Setup
+1. Navigate to the frontend client directory:
    ```bash
    cd ../assetfy-frontend
    ```
-2. Instala los paquetes requeridos por la interfaz:
+2. Install packages required by the interface:
    ```bash
    npm install
    ```
-3. Configura el archivo `.env` local para enlazar con los servicios:
+3. Configure the local `.env` file to link with the services:
    ```env
-   VITE_SUPABASE_URL=https://tu-proyecto.supabase.co
-   VITE_SUPABASE_ANON_KEY=tu-clave-publica-anonima
+   VITE_SUPABASE_URL=https://your-project.supabase.co
+   VITE_SUPABASE_ANON_KEY=your-anonymous-public-key
    VITE_API_URL=http://localhost:3000
    ```
-4. Lanza el servidor de desarrollo local de Vite:
+4. Launch the Vite local development server:
    ```bash
    npm run dev
    ```
 
-Abre tu navegador en `http://localhost:5173` y disfruta de la experiencia premium de **Assetfy**.
+Open your browser at `http://localhost:5173` and enjoy the **Assetfy** premium experience.
 
 ---
 
-## 🧪 Cobertura de Pruebas y Calidad de Código (Foundry)
+## 🧪 Test Coverage and Code Quality (Foundry)
 
-Para asegurar la robustez matemática, la inmutabilidad de los flujos de negocio y la ausencia de vulnerabilidades críticas (como reentradas, desbordamientos de fondos o violaciones de permisos), se ha implementado una robusta batería de pruebas automatizadas en Solidity en el archivo [`CompanySTO.t.sol`](file:///c:/Users/Juan%20Carlos/Desktop/Juan%20Carlos/Master%20BlockChain/TFM/TFM%201.0/assetfy-foundry/test/CompanySTO.t.sol) usando el framework de pruebas de **Foundry** (`forge-std/Test.sol`).
+To ensure mathematical robustness, business flow immutability, and the absence of critical vulnerabilities (like reentrancy, funds overflow, or permission violations), a robust battery of automated Solidity tests has been implemented in the [`CompanySTO.t.sol`](file:///c:/Users/Juan%20Carlos/Desktop/Juan%20Carlos/Master%20BlockChain/TFM/TFM%201.0/assetfy-foundry/test/CompanySTO.t.sol) file using the **Foundry** test framework (`forge-std/Test.sol`).
 
-La suite de pruebas simula un entorno multicontrato realista desplegando el token de pago **EURDMock** y un contrato simulado del estándar regulado **MockTREX** que emula las firmas de acuñación (`mint` y `batchMint`), aislando la lógica de la STO para optimizar la velocidad y fiabilidad de los tests.
+The test suite simulates a realistic multi-contract environment by deploying the **EURDMock** payment token and a simulated contract of the **MockTREX** regulated standard that emulates minting signatures (`mint` and `batchMint`), isolating the STO logic to optimize test speed and reliability.
 
-La batería de pruebas se divide en tres niveles fundamentales:
+The test battery is divided into three fundamental levels:
 
-### 1. Pruebas Unitarias de Transición de Estados
-Validan que el ciclo de vida del contrato inteligente STO cumpla rigurosamente con la máquina de estados definida en el código:
+### 1. State Transition Unit Tests
+Validate that the STO smart contract lifecycle strictly complies with the state machine defined in the code:
 
-* **`test_startFinancing`**: Comprueba que la empresa emisora pueda iniciar una ronda parametrizando el precio, suministro, mínimos/máximos de inversión y permisos de rechazo. Evalúa los casos de error arrojando excepciones personalizadas (`ErrorPriceZero`, `ErrorSupplyZero`).
-* **`test_invest`**: Simula inversores adquiriendo tokens. Verifica que la transferencia de `EURD` al contrato *escrow* STO sea exacta, actualice los saldos del inversor, incremente los fondos acumulados del activo y rechace transacciones no permitidas (como inversiones fuera de los límites mínimo/máximo).
-* **`test_cancelFinancing`**: Asegura que si una ronda es cancelada por la empresa emisora, los fondos aportados por todos los inversores sean **reintegrados al 100%** de forma automática y los registros internos queden limpios.
-* **`test_completeFinancing`**: Valida que al completar la ronda, los fondos en `EURD` se transfieran a la tesorería de la empresa emisora y se ejecute el minteo masivo (`batchMint`) de los Security Tokens a los inversores registrados.
-* **`test_pauseFinancing` / `test_unpauseFinancing`**: Verifica que las funciones de pausa administrativa operen correctamente, bloqueando las inversiones mientras dure la pausa y arrojando excepciones si se intenta pausar en un estado inválido.
-* **`test_rejectInvestment` / `test_invest_RejectsDisabled`**: Prueba la lógica de desistimiento del inversor. Si la ronda se pausa, el inversor puede retirar sus fondos si la STO se configuró con `allowRejects` habilitado. En caso contrario, se valida que el contrato impida el reembolso arrojando la excepción `ErrorNotAllowRejects`.
-* **`test_financing_completed_and_start_again`**: Verifica la capacidad multi-ronda del contrato, demostrando que un mismo token puede pasar de estado `COMPLETED` a una nueva financiación con diferentes precios y suministros de forma segura.
+* **`test_startFinancing`**: Checks that the issuing company can start a round by parameterizing price, supply, investment minimums/maximums, and rejection permissions. Evaluates error cases by throwing custom exceptions (`ErrorPriceZero`, `ErrorSupplyZero`).
+* **`test_invest`**: Simulates investors acquiring tokens. Verifies that the `EURD` transfer to the STO *escrow* contract is exact, updates investor balances, increments the asset's accumulated funds, and rejects disallowed transactions (like investments outside the min/max limits).
+* **`test_cancelFinancing`**: Ensures that if a round is canceled by the issuing company, the funds contributed by all investors are **100% automatically refunded** and internal records are cleared.
+* **`test_completeFinancing`**: Validates that upon completing the round, the `EURD` funds are transferred to the issuing company's treasury, and the mass minting (`batchMint`) of Security Tokens to registered investors is executed.
+* **`test_pauseFinancing` / `test_unpauseFinancing`**: Verifies that administrative pause functions operate correctly, blocking investments while the pause lasts and throwing exceptions if attempting to pause in an invalid state.
+* **`test_rejectInvestment` / `test_invest_RejectsDisabled`**: Tests investor withdrawal logic. If the round is paused, the investor can withdraw their funds if the STO was configured with `allowRejects` enabled. Otherwise, it validates that the contract prevents the refund by throwing the `ErrorNotAllowRejects` exception.
+* **`test_financing_completed_and_start_again`**: Verifies the multi-round capability of the contract, demonstrating that a single token can transition from a `COMPLETED` state to a new financing round with different prices and supplies safely.
 
-### 2. Pruebas de Fuzzing (Basadas en Propiedades)
-Utilizan el motor de fuzzing de Foundry para inyectar miles de entradas de datos aleatorias semi-acotadas en una sola ejecución para encontrar condiciones de desborde o fallos matemáticos ocultos:
+### 2. Fuzzing Tests (Property-Based)
+They use Foundry's fuzzing engine to inject thousands of semi-bounded random data entries in a single run to find overflow conditions or hidden mathematical flaws:
 
-* **`testFuzz_startFinancing`**: Ejecuta el inicio de financiaciones con rangos aleatorios de precio y suministro acotados dinámicamente entre `1` y `uint128.max`. Valida que las asignaciones matemáticas de almacenamiento mantengan siempre la coherencia del estado.
-* **`testFuzz_invest`**: Ejecuta inversiones de tamaños de compra aleatorios acotados por el suministro máximo. Proclama como invariante matemática que el saldo disponible decrezca de forma exacta al volumen de compra y los fondos recaudados en custodia aumenten de forma idéntica al coste total de la operación sin producir desviaciones por redondeo.
+* **`testFuzz_startFinancing`**: Executes the start of financings with random price and supply ranges dynamically bounded between `1` and `uint128.max`. Validates that mathematical storage assignments always maintain state consistency.
+* **`testFuzz_invest`**: Executes investments with random purchase sizes bounded by the maximum supply. Proclaims as a mathematical invariant that the available balance decreases exactly by the purchase volume, and the collected funds in custody increase identically to the total cost of the operation without producing rounding deviations.
 
-### 3. Pruebas de Fuzzing de Ciclo de Vida Completo (Multi-Asset Stateful Fuzzing)
-* **`testFuzz_FullLifecycle_MultiAsset`**: El test más sofisticado de la suite. Ejecuta un flujo de ciclo de vida completo inyectando valores aleatorios sobre múltiples activos concurrentes de la misma empresa (Token A y Token B). El test simula inversiones cruzadas, la pausa de un activo, el desistimiento y cobro de un inversor, la reinversión del capital en el segundo token y la posterior finalización exitosa de ambos STO. 
+### 3. Full Lifecycle Fuzzing Tests (Multi-Asset Stateful Fuzzing)
+* **`testFuzz_FullLifecycle_MultiAsset`**: The most sophisticated test in the suite. Executes a full lifecycle flow by injecting random values across multiple concurrent assets of the same company (Token A and Token B). The test simulates cross-investments, pausing an asset, an investor's withdrawal and refund, capital reinvestment in the second token, and the subsequent successful completion of both STOs. 
   
-  Este test comprueba de manera rigurosa que las invariants del protocolo (las sumas de saldos ERC-20, los balances totales de la tesorería y el estado lógico final del STO) se mantengan **100% correctas y seguras bajo cualquier patrón y secuencia aleatoria de eventos en la blockchain**.
+  This test rigorously checks that protocol invariants (ERC-20 balance sums, total treasury balances, and the final logical state of the STO) remain **100% correct and secure under any pattern and random sequence of events on the blockchain**.
 
 ---
 
-## 🛡️ Flujo de Operación del Protocolo (KYC + Inversión)
+## 🛡️ Protocol Operation Flow (KYC + Investment)
 
-El siguiente flujo describe paso a paso cómo se coordinan la API, Supabase, la red EVM y los contratos inteligentes durante la inversión en un activo:
+The following flow describes step-by-step how the API, Supabase, EVM network, and smart contracts coordinate during investment in an asset:
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Investor as 👤 Inversor
+    actor Investor as 👤 Investor
     participant Client as 🖥️ Frontend
     participant Server as ⚙️ API Backend
     participant DB as 💾 Supabase DB
     participant Chain as ⛓️ Blockchain (STO Contract)
 
-    Investor->>Client: Clic en "Invertir EURD"
+    Investor->>Client: Click "Invest EURD"
     Client->>Server: POST /api/sto/invest (companyId, userId, tokenAddress, amount, price)
-    Server->>DB: Obtiene clave privada cifrada del inversor
-    DB-->>Server: Retorna clave cifrada
-    Server->>Server: Desencripta con AES-256 e inicia Wallet ZeroDev (ERC-4337)
+    Server->>DB: Gets investor's encrypted private key
+    DB-->>Server: Returns encrypted key
+    Server->>Server: Decrypts with AES-256 and starts ZeroDev Wallet (ERC-4337)
     
     rect rgb(240, 248, 255)
-        note right of Server: Flujo de Cumplimiento Normativo (KYC) on-chain
-        Server->>Server: Comprueba identidad en DB. Si no existe, despliega ONCHAINID (ERC-725/735)
-        Server->>Chain: Registra identidad en T-REX Identity Registry (si no estaba registrada)
-        Server->>Chain: Inyecta Claim de KYC firmado por la plataforma (Claim Issuer)
+        note right of Server: On-chain Regulatory Compliance Flow (KYC)
+        Server->>Server: Checks identity in DB. If none, deploys ONCHAINID (ERC-725/735)
+        Server->>Chain: Registers identity in T-REX Identity Registry (if not registered)
+        Server->>Chain: Injects KYC Claim signed by platform (Claim Issuer)
     end
     
-    Server->>Chain: Asegura Aprobación (ensureAllowance) de EURD al STO
-    Server->>Chain: Ejecuta invest(tokenAddress, amount)
-    Chain->>Chain: Verifica identidad del inversor en Identity Registry on-chain
-    alt Si identidad tiene KYC Válido
-        Chain->>Chain: Transfiere EURD del inversor al contrato STO
-        Chain-->>Server: Retorna recibo de transacción exitosa (Tx Hash)
-        Server->>DB: Actualiza supply de financiación y registra inversión
-        Server-->>Client: Retorna success y Tx Hash
-        Client-->>Investor: Muestra modal de confirmación con animación 🎉
-    else Si identidad NO está verificada
-        Chain-->>Server: Revierte transacción (Error: Identity not verified)
-        Server-->>Client: Retorna error decodificado
-        Client-->>Investor: Muestra alerta de error en cumplimiento ⚠️
+    Server->>Chain: Ensures Allowance of EURD to STO
+    Server->>Chain: Executes invest(tokenAddress, amount)
+    Chain->>Chain: Verifies investor identity in on-chain Identity Registry
+    alt If identity has Valid KYC
+        Chain->>Chain: Transfers EURD from investor to STO contract
+        Chain-->>Server: Returns successful transaction receipt (Tx Hash)
+        Server->>DB: Updates financing supply and registers investment
+        Server-->>Client: Returns success and Tx Hash
+        Client-->>Investor: Shows confirmation modal with animation 🎉
+    else If identity is NOT verified
+        Chain-->>Server: Reverts transaction (Error: Identity not verified)
+        Server-->>Client: Returns decoded error
+        Client-->>Investor: Shows compliance error alert ⚠️
     end
 ```
 
 ---
 
-## 📃 Licencia
-Este proyecto es de código abierto y está licenciado bajo los términos de la Licencia **Apache 2.0**.    
-[Licencia](./LICENSE)
+## 📃 License
+This project is open-source and is licensed under the terms of the **Apache 2.0** License.    
+[License](./LICENSE)
 ---
 <div align="center">
-  <sub>Desarrollado como Trabajo de Fin de Máster para la obtención del título de Máster en Ingeniería y Desarrollo Blockchain. 2026.</sub>
+  <sub>Developed as a Master's Thesis to obtain the Master's degree in Blockchain Engineering and Development. 2026.</sub>
 </div>
